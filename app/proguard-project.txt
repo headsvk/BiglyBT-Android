@@ -47,9 +47,8 @@
 	*;
 }
 
--keep class sun.security.x509.X509Key {
-    *;
-}
+# net.i2p.crypto.eddsa references this JDK-only class; not present on Android
+-dontwarn sun.security.x509.X509Key
 
 #############
 # biglybt Core

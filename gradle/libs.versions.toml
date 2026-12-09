@@ -1,67 +1,71 @@
-# Central dependency versions. Phase 1 only moved versions here unchanged;
-# see the comments in git history (app/build.gradle) for pinning reasons.
+# Central dependency and plugin versions.
 
 [versions]
 agp = "9.5.3"
 gradle-versions = "0.54.0"
 
 # https://developer.android.com/jetpack/androidx/releases/annotation
-androidx-annotation = "1.7.0"
+androidx-annotation = "1.11.0"
 # https://developer.android.com/jetpack/androidx/releases/appcompat
-androidx-appcompat = "1.6.1"
+androidx-appcompat = "1.8.0"
 # https://developer.android.com/jetpack/androidx/releases/leanback
-androidx-leanback = "1.2.0-alpha02"
+androidx-leanback = "1.2.0"
 # https://developer.android.com/jetpack/androidx/releases/lifecycle
-androidx-lifecycle = "2.6.2"
+androidx-lifecycle = "2.11.1"
 # https://developer.android.com/jetpack/androidx/releases/preference
 androidx-preference = "1.2.1"
 # https://developer.android.com/jetpack/androidx/releases/recyclerview
-androidx-recyclerview = "1.3.2"
+androidx-recyclerview = "1.4.0"
 # https://github.com/google/desugar_jdk_libs/blob/master/CHANGELOG.md
-desugar = "2.0.4"
+desugar = "2.1.5"
 # https://github.com/material-components/material-components-android/releases
-material = "1.9.0"
+material = "1.14.0"
 auto-parcel = "0.3.1"
 
 [libraries]
 androidx-annotation = { module = "androidx.annotation:annotation", version.ref = "androidx-annotation" }
 androidx-appcompat = { module = "androidx.appcompat:appcompat", version.ref = "androidx-appcompat" }
-androidx-constraintlayout = "androidx.constraintlayout:constraintlayout:2.1.4"
-androidx-documentfile = "androidx.documentfile:documentfile:1.1.0-alpha01"
-androidx-fragment = "androidx.fragment:fragment:1.6.2"
+androidx-constraintlayout = "androidx.constraintlayout:constraintlayout:2.2.2"
+androidx-documentfile = "androidx.documentfile:documentfile:1.1.0"
+androidx-fragment = "androidx.fragment:fragment:1.9.1"
 androidx-interpolator = "androidx.interpolator:interpolator:1.0.0"
 androidx-leanback = { module = "androidx.leanback:leanback", version.ref = "androidx-leanback" }
 androidx-leanback-preference = { module = "androidx.leanback:leanback-preference", version.ref = "androidx-leanback" }
-androidx-lifecycle-common-java8 = { module = "androidx.lifecycle:lifecycle-common-java8", version.ref = "androidx-lifecycle" }
 androidx-lifecycle-runtime = { module = "androidx.lifecycle:lifecycle-runtime", version.ref = "androidx-lifecycle" }
-androidx-multidex = "androidx.multidex:multidex:2.0.1"
 androidx-preference = { module = "androidx.preference:preference", version.ref = "androidx-preference" }
 androidx-recyclerview = { module = "androidx.recyclerview:recyclerview", version.ref = "androidx-recyclerview" }
-androidx-swiperefreshlayout = "androidx.swiperefreshlayout:swiperefreshlayout:1.1.0"
-androidx-viewpager2 = "androidx.viewpager2:viewpager2:1.1.0-beta02"
+androidx-swiperefreshlayout = "androidx.swiperefreshlayout:swiperefreshlayout:1.2.0"
+androidx-viewpager2 = "androidx.viewpager2:viewpager2:1.1.0"
 material = { module = "com.google.android.material:material", version.ref = "material" }
 flexbox = "com.google.android.flexbox:flexbox:3.0.0"
-billing = "com.android.billingclient:billing:6.0.1"
+billing = "com.android.billingclient:billing:9.2.1"
 
 desugar-jdk-libs-nio = { module = "com.android.tools:desugar_jdk_libs_nio", version.ref = "desugar" }
-kotlin-bom = "org.jetbrains.kotlin:kotlin-bom:1.8.0"
 jetbrains-annotations = "org.jetbrains:annotations:+"
 
 awesome-qrcode = "com.github.SumiMakito:AwesomeQRCode:1.0.6"
 commons-cli = "commons-cli:commons-cli:1.4"
 dnsjava = "dnsjava:dnsjava:2.1.9"
 eddsa = "net.i2p.crypto:eddsa:0.3.0"
-fastjson2 = "com.alibaba.fastjson2:fastjson2:2.0.42.android4"
+fastjson2 = "com.alibaba.fastjson2:fastjson2:2.0.66.android5"
 jcifs = "jcifs:jcifs:1.3.17"
-okhttp = "com.squareup.okhttp3:okhttp:3.12.1"
-okio = "com.squareup.okio:okio:1.17.4"
-picasso = "com.squareup.picasso:picasso:2.5.2"
+okhttp = "com.squareup.okhttp3:okhttp:5.5.1"
+okio = "com.squareup.okio:okio:3.18.2"
+picasso = "com.squareup.picasso:picasso:2.71828"
 auto-parcel = { module = "com.github.frankiesardo:auto-parcel", version.ref = "auto-parcel" }
 auto-parcel-processor = { module = "com.github.frankiesardo:auto-parcel-processor", version.ref = "auto-parcel" }
 
-leakcanary = "com.squareup.leakcanary:leakcanary-android:2.12"
+leakcanary = "com.squareup.leakcanary:leakcanary-android:2.14"
 junit = "junit:junit:4.12"
 mockito-core = "org.mockito:mockito-core:2.11.0"
+
+# KNOWN ISSUE: R8 (bundled 9.5.29, also 9.6.1 and 9.7.0-alpha01) hoists the loop
+# increment of `for (...) { try { list.get(i)... } catch (Throwable) {...} }` into
+# the try range, so ART rejects the class (VerifyError "copy-cat ... Undefined").
+# 9.6.1 fixes BaseTorrentAttributeImpl and DownloadActivationNotifier but not
+# PEPeerControlImpl.processPieceCheckResult -> release builds can't download.
+# Debug builds (D8) are unaffected.
+r8 = "com.android.tools:r8:9.6.1"
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

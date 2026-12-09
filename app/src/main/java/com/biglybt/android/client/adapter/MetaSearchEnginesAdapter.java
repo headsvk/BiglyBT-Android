@@ -43,7 +43,6 @@ public class MetaSearchEnginesAdapter
 	public MetaSearchEnginesAdapter(
 			FlexibleRecyclerSelectionListener<MetaSearchEnginesAdapter, MetaSearchEnginesHolder, Session_MetaSearch.MetaSearchEnginesInfo> rs) {
 		super(TAG, rs);
-		Picasso.with(BiglyBTApp.getContext()).setLoggingEnabled(true);
 		setHasStableIds(true);
 	}
 

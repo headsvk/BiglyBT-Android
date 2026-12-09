@@ -10,7 +10,6 @@ android {
         versionName = "1.3.4.4"
         // a.b.c -> aabbccdd, where dd = build #
         versionCode = 1030404
-        multiDexEnabled = true
         vectorDrawables.useSupportLibrary = true
     }
     buildTypes {
@@ -106,11 +105,6 @@ android {
 }
 
 dependencies {
-    // This solves conflicts error between 
-    // org.jetbrains.kotlin:kotlin-stdlib:1.8.0 & org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.6.21
-    // leanback uses 1.6.21, but kotlin-stdlib-jdk7 & kotlin-stdlib-jdk8 were 
-    // merged into kotlin-stdlib in v1.8.0, causing a class duplication conflict
-    implementation(platform(libs.kotlin.bom))
 
     coreLibraryDesugaring libs.desugar.jdk.libs.nio
 
@@ -123,10 +117,9 @@ dependencies {
 
     // For Tips $
     // https://developer.android.com/google/play/billing/release-notes
-    // 6.1.0 is minSDK 19
     googleFlavorImplementation libs.billing
 
-    // See versions constant in /build.gradle
+    // Versions: gradle/libs.versions.toml
 
     // https://mvnrepository.com/artifact/androidx.annotation/annotation?repo=google
     implementation libs.androidx.annotation
@@ -141,20 +134,13 @@ dependencies {
     // https://mvnrepository.com/artifact/androidx.preference/preference?repo=google
     implementation libs.androidx.preference
     // https://mvnrepository.com/artifact/androidx.leanback/leanback-preference?repo=google
-    // https://developer.android.com/jetpack/androidx/releases/leanback
-    // 1.2.0-alpha03+: compileSdkVersion 34
     implementation libs.androidx.leanback.preference
     // https://mvnrepository.com/artifact/androidx.constraintlayout/constraintlayout
     // https://developer.android.com/jetpack/androidx/releases/constraintlayout
     // https://github.com/androidx/constraintlayout
     implementation libs.androidx.constraintlayout
-    // https://mvnrepository.com/artifact/androidx.multidex/multidex
-    implementation libs.androidx.multidex
     implementation libs.androidx.lifecycle.runtime
-    implementation libs.androidx.lifecycle.common.java8
     implementation libs.androidx.swiperefreshlayout
-    // 1.6.1 gives conflicts between org.jetbrains.kotlin:kotlin-stdlib:1.8.0 and org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.6.21
-    // Because leanback uses 1.6.21 (So does androidx.lifecycle, but latest uses 1.8.0)
     implementation libs.androidx.fragment
     implementation libs.androidx.documentfile
     // https://developer.android.com/jetpack/androidx/releases/viewpager2
@@ -169,7 +155,6 @@ dependencies {
     implementation libs.jcifs
 
     // https://github.com/square/picasso
-    // Note: 2.71828 (2018-03-07) is not compatible with other 2.x releases
     implementation libs.picasso
 
     // https://github.com/divStar/ico4a
@@ -177,11 +162,9 @@ dependencies {
     implementation project(':ico4a')
 
     // https://github.com/square/okhttp
-    // Note: 3.13 requires API 21+
     implementation libs.okhttp
 
     // https://github.com/square/okio
-    // Note: 2.x is Kotlin
     implementation libs.okio
 
     // https://mvnrepository.com/artifact/net.i2p.android/helper

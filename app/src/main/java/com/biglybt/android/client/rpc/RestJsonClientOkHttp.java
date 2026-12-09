@@ -360,7 +360,8 @@ public class RestJsonClientOkHttp
 			if (sendChunkedGzip) {
 				builder.addInterceptor(new GzipRequestInterceptor());
 			}
-			builder.sslSocketFactory(sslSocketFactory);
+			builder.sslSocketFactory(sslSocketFactory,
+					(X509TrustManager) trustAllCerts[0]);
 			builder.hostnameVerifier((hostname, session) -> true);
 
 			builder.retryOnConnectionFailure(true).connectTimeout(15,

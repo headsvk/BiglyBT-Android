@@ -80,7 +80,8 @@ public class DialogFragmentGiveback
 			final FragmentManager fm, final boolean userInvoked,
 			final String source) {
 		billingClient = BillingClient.newBuilder(
-				activity).enablePendingPurchases().setListener(
+				activity).enablePendingPurchases(
+						PendingPurchasesParams.newBuilder().enableOneTimeProducts().build()).setListener(
 						// This would be better off in the DialogFragment, but we can't
 						// setListener after build
 						(billingResult, purchases) -> {
@@ -290,7 +291,8 @@ public class DialogFragmentGiveback
 			billingClient.queryProductDetailsAsync(
 					QueryProductDetailsParams.newBuilder().setProductList(
 							productList).build(),
-					(billingResult, productDetailsList) -> {
+					(billingResult, productDetailsResult) -> {
+						List<ProductDetails> productDetailsList = productDetailsResult.getProductDetailsList();
 						if (billingResult.getResponseCode() != BillingResponseCode.OK
 								|| productDetailsList.isEmpty()) {
 							Log.d(TAG,

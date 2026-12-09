@@ -30,7 +30,6 @@ import android.util.Log;
 import android.view.ViewConfiguration;
 
 import androidx.annotation.NonNull;
-import androidx.multidex.MultiDexApplication;
 
 import com.biglybt.android.client.session.SessionManager;
 import com.biglybt.android.util.NetworkState;
@@ -53,7 +52,7 @@ import divstar.ico4a.codec.ico.ICOImage;
  * TODO: For Local Core, use native directory browser for save/move
  */
 public class BiglyBTApp
-	extends MultiDexApplication
+	extends Application
 {
 	@Thunk
 	static final String TAG = "App";
@@ -469,6 +468,7 @@ public class BiglyBTApp
 	static class IcoRequestHandler
 		extends RequestHandler
 	{
+		private static OkHttp3Downloader downloader;
 
 		@Override
 		public boolean canHandleRequest(Request data) {
@@ -487,32 +487,42 @@ public class BiglyBTApp
 				throws IOException {
 
 			assert applicationContext != null;
-			UrlConnectionDownloader downloader = new UrlConnectionDownloader(
-					applicationContext);
+			synchronized (IcoRequestHandler.class) {
+				if (downloader == null) {
+					downloader = new OkHttp3Downloader(applicationContext);
+				}
+			}
 
-//			OkHttpDownloader downloader = new OkHttpDownloader(
-//					applicationContext);
-			Downloader.Response response = downloader.load(request.uri,
-					networkPolicy);
+			okhttp3.Request.Builder builder = new okhttp3.Request.Builder().url(
+					request.uri.toString());
+			if (networkPolicy != 0) {
+				if (NetworkPolicy.isOfflineOnly(networkPolicy)) {
+					builder.cacheControl(okhttp3.CacheControl.FORCE_CACHE);
+				} else {
+					okhttp3.CacheControl.Builder cc = new okhttp3.CacheControl.Builder();
+					if (!NetworkPolicy.shouldReadFromDiskCache(networkPolicy)) {
+						cc.noCache();
+					}
+					if (!NetworkPolicy.shouldWriteToDiskCache(networkPolicy)) {
+						cc.noStore();
+					}
+					builder.cacheControl(cc.build());
+				}
+			}
 
-			if (response == null) {
+			okhttp3.Response response = downloader.load(builder.build());
+			okhttp3.ResponseBody body = response.body();
+			if (!response.isSuccessful() || body == null) {
+				response.close();
 				return null;
 			}
 
-			//Picasso.LoadedFrom loadedFrom = response.cached ? DISK : NETWORK;
-
-			@SuppressWarnings("deprecation")
-			Bitmap bitmap = response.getBitmap();
-			if (bitmap != null) {
-				return new Result(bitmap, Picasso.LoadedFrom.DISK);
+			Picasso.LoadedFrom loadedFrom = response.cacheResponse() != null
+					? Picasso.LoadedFrom.DISK : Picasso.LoadedFrom.NETWORK;
+			List<ICOImage> icoImages;
+			try (InputStream is = body.byteStream()) {
+				icoImages = ICODecoder.readExt(is);
 			}
-
-			InputStream is = response.getInputStream();
-			if (is == null) {
-				return null;
-			}
-
-			List<ICOImage> icoImages = ICODecoder.readExt(is);
 			if (icoImages == null || icoImages.size() == 0) {
 				return null;
 			}
@@ -533,7 +543,7 @@ public class BiglyBTApp
 			ICOImage biggestICO = icoImages.get(0);
 			//Log.d(TAG, "load: got ICO " + biggestICO.getWidth() + ";" + biggestICO.getColourDepth());
 
-			return new Result(biggestICO.getImage(), Picasso.LoadedFrom.NETWORK);
+			return new Result(biggestICO.getImage(), loadedFrom);
 		}
 	}
 
