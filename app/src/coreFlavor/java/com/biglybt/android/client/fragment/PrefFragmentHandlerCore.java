@@ -82,6 +82,8 @@ public class PrefFragmentHandlerCore
 
 	private static final String KEY_PROXY_PW = "core_proxy_pw";
 
+	private static final String PROXY_USER_NONE = "<none>";
+
 	private static final String KEY_CONN_ENCRYPT_SCREEN = "ps_conn_encryption";
 
 	private static final String KEY_CONN_ENCRYPT_REQ = "core_conn_encrypt_req";
@@ -852,8 +854,9 @@ public class PrefFragmentHandlerCore
 					ds.getString(KEY_PROXY_HOST));
 			changed |= coreInterface.setParamString(CoreParamKeys.SPARAM_PROXY_PORT,
 					Integer.toString(ds.getInt(KEY_PROXY_PORT, 0)));
+			String proxyUser = ds.getString(KEY_PROXY_USER);
 			changed |= coreInterface.setParamString(CoreParamKeys.SPARAM_PROXY_USER,
-					ds.getString(KEY_PROXY_USER));
+					TextUtils.isEmpty(proxyUser) ? PROXY_USER_NONE : proxyUser);
 			changed |= coreInterface.setParamString(CoreParamKeys.SPARAM_PROXY_PW,
 					ds.getString(KEY_PROXY_PW));
 
@@ -940,8 +943,11 @@ public class PrefFragmentHandlerCore
 				ds.putString(KEY_PROXY_TYPE, proxyType);
 				ds.putString(KEY_PROXY_HOST,
 						coreInterface.getParamString(CoreParamKeys.SPARAM_PROXY_HOST));
+				String proxyUser = coreInterface.getParamString(
+						CoreParamKeys.SPARAM_PROXY_USER);
+				// Core uses "<none>" for "no user"
 				ds.putString(KEY_PROXY_USER,
-						coreInterface.getParamString(CoreParamKeys.SPARAM_PROXY_USER));
+						PROXY_USER_NONE.equalsIgnoreCase(proxyUser.trim()) ? "" : proxyUser);
 				ds.putString(KEY_PROXY_PW,
 						coreInterface.getParamString(CoreParamKeys.SPARAM_PROXY_PW));
 				String portString = coreInterface.getParamString(
@@ -951,7 +957,7 @@ public class PrefFragmentHandlerCore
 					port = Integer.parseInt(portString);
 				} catch (NumberFormatException ignore) {
 				}
-				ds.putInt(KEY_PROXY_HOST, port);
+				ds.putInt(KEY_PROXY_PORT, port);
 			} catch (RemoteException e) {
 				e.printStackTrace();
 			}

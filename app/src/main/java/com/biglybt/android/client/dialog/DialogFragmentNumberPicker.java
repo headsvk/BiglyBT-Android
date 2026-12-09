@@ -355,10 +355,17 @@ public class DialogFragmentNumberPicker
 
 	@Thunk
 	void updateNumberPicker(@NonNull NumberPicker numberPicker) {
-		numberPicker.setValue(numPadNumber);
+		// Clamp the typed number itself: NumberPicker.setValue() wraps
+		// out-of-range values when wrapSelectorWheel is on, so the label showed
+		// the clamped value while a different (wrapped) value was saved.
+		// Clamping also stops numPadNumber overflowing as digits are typed.
+		if (numPadNumber > numberPicker.getMaxValue() || numPadNumber < 0) {
+			numPadNumber = numberPicker.getMaxValue();
+		}
+		int val = Math.max(numberPicker.getMinValue(), numPadNumber);
+		numberPicker.setValue(val);
 		if (params != null && !params.showSpinner && tvSuffix != null) {
-			tvSuffix.setText("" + Math.max(numberPicker.getMinValue(),
-					Math.min(numberPicker.getMaxValue(), numPadNumber)));
+			tvSuffix.setText(Integer.toString(val));
 		}
 	}
 
