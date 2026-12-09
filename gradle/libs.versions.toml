@@ -63,8 +63,9 @@ mockito-core = "org.mockito:mockito-core:2.11.0"
 # increment of `for (...) { try { list.get(i)... } catch (Throwable) {...} }` into
 # the try range, so ART rejects the class (VerifyError "copy-cat ... Undefined").
 # 9.6.1 fixes BaseTorrentAttributeImpl and DownloadActivationNotifier but not
-# PEPeerControlImpl.processPieceCheckResult -> release builds can't download.
-# Debug builds (D8) are unaffected.
+# PEPeerControlImpl.processPieceCheckResult. Debug builds (D8) are unaffected.
+# Worked around with partial R8: the release build type's optimization.packageScope
+# (app/build.gradle) keeps the BiglyBT engine packages out of R8, so D8 compiles them.
 r8 = "com.android.tools:r8:9.6.1"
 
 [plugins]

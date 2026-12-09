@@ -35,6 +35,25 @@ android {
                 'proguard-project-release.txt'
             minifyEnabled = true
             matchingFallbacks = ['release']
+            optimization {
+                // Partial R8: only these packages go through R8; everything
+                // else (the BiglyBT engine: com.biglybt.* except .android,
+                // org.gudy, com.aelitis, com.vuze, lbms, the8472, org.json)
+                // is compiled with D8. Works around an R8 register-allocation
+                // bug that makes ART reject engine classes (see KNOWN ISSUE in
+                // gradle/libs.versions.toml). Needs android.r8.gradual.support.
+                packageScope = [
+                    'com.biglybt.android.**',
+                    'android.**', 'androidx.**', 'com.google.**', 'com.android.**',
+                    'kotlin.**', 'kotlinx.**', '_COROUTINE.**',
+                    'org.jetbrains.**', 'org.intellij.**', 'org.jspecify.**', 'javax.**',
+                    'okhttp3.**', 'okio.**', 'com.squareup.**',
+                    'com.alibaba.**', 'jcifs.**', 'org.xbill.**', 'org.apache.**',
+                    'net.i2p.**', 'net.rdrei.**', 'net.grandcentrix.**',
+                    'com.simplecityapps.**', 'divstar.**', 'com.github.**',
+                    'be.**', 'auto.**',
+                ]
+            }
             signingConfig = signingConfigs.debug
         }
     }
