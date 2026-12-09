@@ -27,7 +27,9 @@ import com.biglybt.ui.mdi.MultipleDocumentInterface;
 
 import java.io.File;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 class CoreUIFunctions
@@ -291,5 +293,11 @@ class CoreUIFunctions
 	public void showText(String title, String content) {
 		loge("showText '" + title + "', '" + content + "'");
 
+	}
+
+	@Override
+	public List<TorrentOpenOptions> getTorrentOptions() {
+		// No open-torrent option windows on Android
+		return Collections.emptyList();
 	}
 }

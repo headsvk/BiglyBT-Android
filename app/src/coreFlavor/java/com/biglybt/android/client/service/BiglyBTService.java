@@ -1529,8 +1529,8 @@ public class BiglyBTService
 		}
 		try {
 			GlobalManagerStats stats = core.getGlobalManager().getStats();
-			int dataSendRate = stats.getDataSendRate();
-			int dataReceiveRate = stats.getDataReceiveRate();
+			long dataSendRate = stats.getDataSendRate();
+			long dataReceiveRate = stats.getDataReceiveRate();
 			if (dataSendRate > 0 || dataReceiveRate > 0) {
 				// data flowing, no need to check smooth rate
 				return true;

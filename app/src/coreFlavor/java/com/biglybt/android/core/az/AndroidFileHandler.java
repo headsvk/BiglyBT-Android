@@ -445,11 +445,12 @@ public class AndroidFileHandler
 
 	@RequiresApi(api = VERSION_CODES.LOLLIPOP)
 	@Override
-	public FileAccessor newFileAccessor(File file, String access_mode)
+	public FileAccessor newFileAccessor(File file, String access_mode,
+			boolean explicit_sparse)
 			throws FileNotFoundException {
 		if (!(file instanceof AndroidFile)) {
-			return new FileAccessorRAF(file, access_mode);
+			return new FileAccessorRAF(file, access_mode, explicit_sparse);
 		}
-		return new AndroidFileAccessor(file, access_mode);
+		return new AndroidFileAccessor(file, access_mode, explicit_sparse);
 	}
 }

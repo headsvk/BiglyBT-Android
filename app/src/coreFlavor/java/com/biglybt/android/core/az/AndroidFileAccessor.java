@@ -50,11 +50,12 @@ class AndroidFileAccessor
 
 	private ParcelFileDescriptor pfd;
 
-	public AndroidFileAccessor(@NonNull File file, @NonNull String mode)
+	public AndroidFileAccessor(@NonNull File file, @NonNull String mode,
+			boolean explicit_sparse)
 			throws FileNotFoundException {
 		this.file = file;
 		if (!openAndroidFile(file, mode)) {
-			fallback = new FileAccessorRAF(file, mode);
+			fallback = new FileAccessorRAF(file, mode, explicit_sparse);
 			if (AndroidUtils.DEBUG) {
 				Log.d(TAG, "AndroidFileAccessor: Using fallback "
 						+ AndroidUtils.getCompressedStackTrace());

@@ -36,6 +36,8 @@ android {
                 srcDirs = [
                         '../../BiglyBT-plugin-azutp'
                 ]
+                // Desktop (SWT) view; UTPPlugin loads it reflectively
+                exclude 'com/vuze/client/plugins/utp/swt/**'
             }
 
             resources {
