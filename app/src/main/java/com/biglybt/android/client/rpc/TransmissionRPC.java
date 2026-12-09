@@ -329,25 +329,31 @@ public class TransmissionRPC
 				});
 	}
 
+	/**
+	 * @param addPaused true/false to force the state; null to let the server
+	 *                  decide (its "start automatically" / "add stopped" default)
+	 */
 	public void addTorrentByUrl(String url, String friendlyName,
-			boolean addPaused, @NonNull TorrentAddedReceivedListener l) {
+			@Nullable Boolean addPaused, @NonNull TorrentAddedReceivedListener l) {
 		addTorrent(false, url, friendlyName, addPaused, l);
 	}
 
-	public void addTorrentByMeta(String torrentData, boolean addPaused,
+	public void addTorrentByMeta(String torrentData, @Nullable Boolean addPaused,
 			@NonNull TorrentAddedReceivedListener l) {
 		addTorrent(true, torrentData, null, addPaused, l);
 	}
 
 	private void addTorrent(boolean isTorrentData, String data,
-			@Nullable String friendlyName, boolean addPaused,
+			@Nullable String friendlyName, @Nullable Boolean addPaused,
 			@NonNull final TorrentAddedReceivedListener l) {
 		Map<String, Object> map = new HashMap<>();
 		map.put(RPCKEY_METHOD, "torrent-add");
 
 		Map<String, Object> mapArguments = new HashMap<>();
 		map.put(RPCKEY_ARGUMENTS, mapArguments);
-		mapArguments.put("paused", addPaused);
+		if (addPaused != null) {
+			mapArguments.put("paused", addPaused);
+		}
 		String id;
 		if (isTorrentData) {
 			id = "addTorrentByMeta";

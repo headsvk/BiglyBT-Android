@@ -667,8 +667,13 @@ public class Session_Torrent
 		if (sTorrentURL == null || sTorrentURL.length() == 0) {
 			return;
 		}
+		// With Open Options, add paused and let the dialog start it. Adding
+		// silently, nothing would ever start it, so leave "paused" out and let
+		// the server's own default apply (upstream #255, #260).
+		boolean silent = session.getRemoteProfile().isAddTorrentSilently();
 		session._executeRpc(rpc -> rpc.addTorrentByUrl(sTorrentURL, friendlyName,
-				true, new TorrentAddedReceivedListener2(session, activity, true,
+				silent ? null : Boolean.TRUE,
+				new TorrentAddedReceivedListener2(session, activity, !silent,
 						sTorrentURL, friendlyName != null ? friendlyName : sTorrentURL)));
 		activity.runOnUiThread(() -> {
 			Context context = activity.isFinishing() ? BiglyBTApp.getContext()
@@ -780,8 +785,10 @@ public class Session_Torrent
 	@Thunk
 	void openTorrentWithMetaData(final FragmentActivity activity,
 			final String name, final String metainfo) {
-		session._executeRpc(rpc -> rpc.addTorrentByMeta(metainfo, true,
-				new TorrentAddedReceivedListener2(session, activity, true, null,
+		boolean silent = session.getRemoteProfile().isAddTorrentSilently();
+		session._executeRpc(rpc -> rpc.addTorrentByMeta(metainfo,
+				silent ? null : Boolean.TRUE,
+				new TorrentAddedReceivedListener2(session, activity, !silent, null,
 						name)));
 		activity.runOnUiThread(() -> {
 			Context context = activity.isFinishing() ? BiglyBTApp.getContext()
