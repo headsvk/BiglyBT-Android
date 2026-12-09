@@ -19,7 +19,7 @@ plugins {
 allprojects {
     project.ext {
         minSdkVersion = 23
-        targetSdkVersion = 33
+        targetSdkVersion = 36
         compileSdkVersion = 37
     }
 }

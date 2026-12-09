@@ -38,6 +38,7 @@ import android.view.*;
 import android.view.View.OnLayoutChangeListener;
 import android.widget.*;
 
+import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult;
 import androidx.annotation.NonNull;
@@ -151,6 +152,7 @@ public class LoginActivity
 		View clickRemote = findViewById(R.id.login_remote);
 
 		viewSwitcher = findViewById(R.id.login_switcher);
+		getOnBackPressedDispatcher().addCallback(this, remoteBackCallback);
 		viewSwitcher.setOutAnimation(this, R.anim.slide_out_left);
 		viewSwitcher.setInAnimation(this, R.anim.slide_in_right);
 
@@ -160,6 +162,7 @@ public class LoginActivity
 		if (clickRemote != null) {
 			clickRemote.setOnClickListener(v -> {
 				viewSwitcher.showNext();
+				remoteBackCallback.setEnabled(true);
 				viewSwitcher.setOutAnimation(LoginActivity.this,
 						R.anim.slide_out_right);
 				viewSwitcher.setInAnimation(LoginActivity.this, R.anim.slide_in_left);
@@ -222,16 +225,20 @@ public class LoginActivity
 		AndroidUtilsUI.requireContentView(this).addOnLayoutChangeListener(this);
 	}
 
-	@Override
-	public void onBackPressed() {
-		if (viewSwitcher != null && viewSwitcher.getDisplayedChild() == 1) {
-			viewSwitcher.showPrevious();
-			viewSwitcher.setOutAnimation(this, R.anim.slide_out_left);
-			viewSwitcher.setInAnimation(this, R.anim.slide_in_right);
-			return;
+	/** Back from the remote-login page returns to the first page. */
+	private final OnBackPressedCallback remoteBackCallback = new OnBackPressedCallback(
+			false) {
+		@Override
+		public void handleOnBackPressed() {
+			setEnabled(false);
+			if (viewSwitcher != null && viewSwitcher.getDisplayedChild() == 1) {
+				viewSwitcher.showPrevious();
+				viewSwitcher.setOutAnimation(LoginActivity.this,
+						R.anim.slide_out_left);
+				viewSwitcher.setInAnimation(LoginActivity.this, R.anim.slide_in_right);
+			}
 		}
-		super.onBackPressed();
-	}
+	};
 
 	private void setupGuideText(TextView tv, @StringRes int textID) {
 		if (tv == null) {

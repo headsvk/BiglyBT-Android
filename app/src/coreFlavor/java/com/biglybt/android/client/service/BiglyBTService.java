@@ -21,6 +21,7 @@ import android.annotation.SuppressLint;
 import android.app.*;
 import android.content.*;
 import android.content.res.Resources;
+import android.content.pm.ServiceInfo;
 import android.net.wifi.WifiManager;
 import android.os.*;
 import android.util.Log;
@@ -29,6 +30,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.WorkerThread;
 import androidx.core.app.NotificationCompat;
+import androidx.core.app.ServiceCompat;
 import androidx.core.content.ContextCompat;
 
 import com.biglybt.android.client.*;
@@ -1204,7 +1206,10 @@ public class BiglyBTService
 		 */
 		Notification notification = getNotificationBuilder().build();
 		try {
-			startForeground(NOTIFICATION_ID, notification);
+			// specialUse: a torrent client runs for hours/days; dataSync is capped
+			// at 6h/24h on API 35+. Type is ignored below API 29.
+			ServiceCompat.startForeground(this, NOTIFICATION_ID, notification,
+					ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
 		} catch (Throwable t) {
 			// java.lang.RuntimeException: Unable to start service com.biglybt.android.client.service.BiglyBTService@xx with Intent { act=com.biglybt.android.client.XX cmp=com.biglybt.android.client/.service.BiglyBTService } 
 			// Caused by: android.app.ForegroundServiceStartNotAllowedException: Service.startForeground() not allowed due to mAllowStartForeground false: service com.biglybt.android.client/.service.BiglyBTService

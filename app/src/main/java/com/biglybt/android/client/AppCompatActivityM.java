@@ -26,11 +26,14 @@ import android.os.Build.VERSION_CODES;
 import android.os.Bundle;
 import android.os.PersistableBundle;
 import android.util.Log;
+import android.view.View;
 
 import androidx.annotation.*;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.collection.LongSparseArray;
 import androidx.core.app.ActivityCompat;
+
+import com.biglybt.android.util.EdgeToEdgeInsets;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -199,6 +202,21 @@ public class AppCompatActivityM
 			log("FOCUS",   newFocus + "; was " + oldFocus);
 		});
 		/**/
+	}
+
+	private boolean edgeToEdgeApplied;
+
+	@Override
+	public void onContentChanged() {
+		super.onContentChanged();
+		if (!edgeToEdgeApplied) {
+			View content = findViewById(android.R.id.content);
+			if (content != null) {
+				edgeToEdgeApplied = true;
+				EdgeToEdgeInsets.apply(content, AndroidUtilsUI.getStyleColor(this,
+						androidx.appcompat.R.attr.colorPrimaryDark));
+			}
+		}
 	}
 
 	@Override

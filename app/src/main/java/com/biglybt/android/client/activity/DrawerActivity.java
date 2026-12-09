@@ -24,6 +24,7 @@ import android.os.Bundle;
 import android.view.*;
 import android.widget.ImageButton;
 
+import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.ActionBarDrawerToggle;
@@ -47,6 +48,19 @@ public abstract class DrawerActivity
 
 	private View mDrawerView;
 
+	/** Closes the drawer on Back; enabled only while it is open (predictive back). */
+	private final OnBackPressedCallback drawerBackCallback = new OnBackPressedCallback(
+			false) {
+		@Override
+		public void handleOnBackPressed() {
+			if (mDrawerLayout != null && mDrawerView != null) {
+				mDrawerLayout.closeDrawer(mDrawerView);
+			}
+		}
+	};
+
+	private boolean drawerBackCallbackAdded;
+
 	@Override
 	protected void onStart() {
 		super.onStart();
@@ -66,12 +80,14 @@ public abstract class DrawerActivity
 			@Override
 			public void onDrawerClosed(View view) {
 				super.onDrawerClosed(view);
+				drawerBackCallback.setEnabled(false);
 				DrawerActivity.this.onDrawerClosed(view);
 			}
 
 			/** Called when a drawer has settled in a completely open state. */
 			@Override
 			public void onDrawerOpened(View view) {
+				drawerBackCallback.setEnabled(true);
 				DrawerActivity.this.onDrawerOpened(view);
 				super.onDrawerOpened(view);
 			}
@@ -110,6 +126,13 @@ public abstract class DrawerActivity
 		mDrawerLayout.addDrawerListener(mDrawerToggle);
 
 		mDrawerView = findViewById(R.id.drawer_view);
+
+		if (!drawerBackCallbackAdded) {
+			getOnBackPressedDispatcher().addCallback(this, drawerBackCallback);
+			drawerBackCallbackAdded = true;
+		}
+		drawerBackCallback.setEnabled(
+				mDrawerView != null && mDrawerLayout.isDrawerOpen(mDrawerView));
 
 		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
 			mDrawerLayout.setElevation(AndroidUtilsUI.dpToPx(16));
@@ -186,16 +209,6 @@ public abstract class DrawerActivity
 	}
 
 	public abstract void onDrawerOpened(@NonNull View view);
-
-	@Override
-	public void onBackPressed() {
-		if (mDrawerLayout != null && mDrawerView != null
-				&& mDrawerLayout.isDrawerOpen(mDrawerView)) {
-			mDrawerLayout.closeDrawer(mDrawerView);
-			return;
-		}
-		super.onBackPressed();
-	}
 
 	public DrawerLayout getDrawerLayout() {
 		if (mDrawerLayout != null) {

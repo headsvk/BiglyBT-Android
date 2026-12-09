@@ -32,6 +32,10 @@
 	
 	<!-- Starting API 28, foreground services must request the FOREGROUND_SERVICE permission -->
 	<uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+	<!-- API 34+: foreground services need a type and its permission. specialUse
+	     because a torrent client runs for hours/days (dataSync is limited to
+	     6h per 24h on API 35+). Google Play requires a justification for it. -->
+	<uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
 	<!-- Android 13 (API level 33) and higher supports a runtime permission for sending non-exempt (including Foreground Services (FGS)) notifications from an app -->
 	<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
 
@@ -46,8 +50,13 @@
 		</receiver>
 		<service
 			android:name="com.biglybt.android.client.service.BiglyBTService"
+			android:foregroundServiceType="specialUse"
 			android:process=":core_service"
-			android:stopWithTask="false"/>
+			android:stopWithTask="false">
+			<property
+				android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+				android:value="BitTorrent client: user-initiated peer-to-peer downloads and seeding that run continuously, often for many hours, until the user stops them."/>
+		</service>
 	</application>
 
 </manifest>

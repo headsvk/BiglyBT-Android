@@ -24,6 +24,7 @@ import android.widget.Button;
 import android.widget.CompoundButton;
 import android.widget.TextView;
 
+import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.ActionBar;
@@ -104,6 +105,15 @@ public class TorrentOpenOptionsActivity
 		RemoteProfile remoteProfile = session.getRemoteProfile();
 		positionLast = remoteProfile.isAddPositionLast();
 		stateQueued = remoteProfile.isAddStateQueued();
+
+		// Back cancels adding: the torrent is removed again.
+		getOnBackPressedDispatcher().addCallback(this,
+				new OnBackPressedCallback(true) {
+					@Override
+					public void handleOnBackPressed() {
+						finish(false);
+					}
+				});
 
 		setContentView(
 				AndroidUtils.isTV(this) ? R.layout.activity_torrent_openoptions_tv
@@ -215,11 +225,6 @@ public class TorrentOpenOptionsActivity
 		}
 	}
 
-	@Override
-	public void onBackPressed() {
-		finish(false);
-		super.onBackPressed();
-	}
 
 	public boolean isPositionLast() {
 		return positionLast;
