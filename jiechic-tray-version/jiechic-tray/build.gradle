@@ -4,14 +4,13 @@ def final String VERSION_NAME = "0.12.3-SNAPSHOT"
 def final int VERSION_CODE = 14
 
 android {
-    namespace 'net.grandcentrix.tray'
-    compileSdk rootProject.ext.compileSdkVersion
+    namespace = 'net.grandcentrix.tray'
+    compileSdk = rootProject.ext.compileSdkVersion
 
     defaultConfig {
-        minSdkVersion 15
-        targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode VERSION_CODE
-        versionName VERSION_NAME
+        minSdk = 15
+        versionCode = VERSION_CODE
+        versionName = VERSION_NAME
 
         resValue "string", "tray__authority", "legacyTrayAuthority"
     }
@@ -22,20 +21,21 @@ android {
     }
 
     compileOptions {
-        sourceCompatibility JavaVersion.VERSION_1_8
-        targetCompatibility JavaVersion.VERSION_1_8
+        sourceCompatibility = JavaVersion.VERSION_1_8
+        targetCompatibility = JavaVersion.VERSION_1_8
     }
 
-    lintOptions {
-        abortOnError false
+    lint {
+        abortOnError = false
     }
 
-    adbOptions {
-        timeOutInMs 300000
+    buildFeatures {
+        resValues = true
     }
+
 }
 
 dependencies {
-    implementation "androidx.annotation:annotation:${annotationVersion}"
+    implementation libs.androidx.annotation
 }
 

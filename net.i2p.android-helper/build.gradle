@@ -3,35 +3,34 @@ apply plugin: 'com.android.library'
 version = '0.9.5'
 
 android {
-    compileSdk rootProject.ext.compileSdkVersion
+    compileSdk = rootProject.ext.compileSdkVersion
 
     defaultConfig {
-        minSdkVersion rootProject.ext.minSdkVersion
-        targetSdkVersion rootProject.ext.targetSdkVersion
+        minSdk = rootProject.ext.minSdkVersion
     }
     buildTypes {
         release {
-            minifyEnabled false
-            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            minifyEnabled = false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
     compileOptions {
-        sourceCompatibility JavaVersion.VERSION_1_8
-        targetCompatibility JavaVersion.VERSION_1_8
+        sourceCompatibility = JavaVersion.VERSION_1_8
+        targetCompatibility = JavaVersion.VERSION_1_8
     }
-    namespace 'net.i2p.android.lib.helper'
+    namespace = 'net.i2p.android.lib.helper'
     lint {
-        abortOnError false
+        abortOnError = false
     }
     buildFeatures {
-        aidl true
+        aidl = true
     }
 }
 
 dependencies {
     // Android Support Repository dependencies
     // Testing-only dependencies
-    testImplementation 'junit:junit:4.12'
-    testImplementation 'org.mockito:mockito-core:2.11.0'
+    testImplementation libs.junit
+    testImplementation libs.mockito.core
 }
 

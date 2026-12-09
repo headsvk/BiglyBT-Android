@@ -1,22 +1,22 @@
 apply plugin: 'com.android.library'
 
 android {
-    compileSdk rootProject.ext.compileSdkVersion
+    compileSdk = rootProject.ext.compileSdkVersion
 
     defaultConfig {
-        minSdkVersion rootProject.ext.minSdkVersion
+        minSdk = rootProject.ext.minSdkVersion
     }
 
-    namespace 'com.simplecityapps.recyclerview_fastscroll'
+    namespace = 'com.simplecityapps.recyclerview_fastscroll'
     lint {
-        abortOnError false
+        abortOnError = false
     }
 }
 
 dependencies {
     //RecyclerView
-    implementation "androidx.recyclerview:recyclerview:${recyclerviewVersion}"
-    implementation 'androidx.interpolator:interpolator:1.0.0'
+    implementation libs.androidx.recyclerview
+    implementation libs.androidx.interpolator
 }
 
 //To deploy, re-comment following line & run ./gradlew clean assembleRelease install bintrayUpload

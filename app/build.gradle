@@ -1,42 +1,42 @@
 apply plugin: 'com.android.application'
 
 android {
-    compileSdk rootProject.ext.compileSdkVersion
+    compileSdk = rootProject.ext.compileSdkVersion
 
     defaultConfig {
-        applicationId "com.biglybt.android.client"
-        minSdkVersion rootProject.ext.minSdkVersion
-        targetSdkVersion rootProject.ext.targetSdkVersion
-        versionName "1.3.4.4"
+        applicationId = "com.biglybt.android.client"
+        minSdk = rootProject.ext.minSdkVersion
+        targetSdk = rootProject.ext.targetSdkVersion
+        versionName = "1.3.4.4"
         // a.b.c -> aabbccdd, where dd = build #
-        versionCode 1030404
-        multiDexEnabled true
+        versionCode = 1030404
+        multiDexEnabled = true
         vectorDrawables.useSupportLibrary = true
     }
     buildTypes {
         debug {
-            debuggable true
-            versionNameSuffix ' Debug'
-            minifyEnabled false
+            debuggable = true
+            versionNameSuffix = ' Debug'
+            minifyEnabled = false
         }
         debugMinify {
-            debuggable true
-            versionNameSuffix ' Debug Minify'
-            minifyEnabled true
-            proguardFiles getDefaultProguardFile('proguard-android.txt'), 
+            debuggable = true
+            versionNameSuffix = ' Debug Minify'
+            minifyEnabled = true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 
                 'proguard-project.txt',
                 'proguard-project-debug.txt'
             matchingFallbacks = ['debug']
-            signingConfig signingConfigs.debug
+            signingConfig = signingConfigs.debug
         }
         release {
-            debuggable false
+            debuggable = false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'),
                 'proguard-project.txt',
                 'proguard-project-release.txt'
-            minifyEnabled true
+            minifyEnabled = true
             matchingFallbacks = ['release']
-            signingConfig signingConfigs.debug
+            signingConfig = signingConfigs.debug
         }
     }
     packagingOptions {
@@ -48,19 +48,19 @@ android {
     flavorDimensions += "gaD"
     productFlavors {
         coreFlavor {
-            dimension "coreD"
+            dimension = "coreD"
         }
 
         noCoreFlavor {
-            dimension "coreD"
+            dimension = "coreD"
         }
 
         googleFlavor {
-            dimension "gaD"
+            dimension = "gaD"
         }
 
         fossFlavor {
-            dimension "gaD"
+            dimension = "gaD"
         }
     }
     sourceSets {
@@ -85,14 +85,14 @@ android {
     }
     compileOptions {
         // Flag to enable support for the new language APIs
-        coreLibraryDesugaringEnabled true
-        sourceCompatibility JavaVersion.VERSION_1_8
-        targetCompatibility JavaVersion.VERSION_1_8
+        coreLibraryDesugaringEnabled = true
+        sourceCompatibility = JavaVersion.VERSION_1_8
+        targetCompatibility = JavaVersion.VERSION_1_8
     }
-    namespace 'com.biglybt.android.client'
+    namespace = 'com.biglybt.android.client'
     buildFeatures {
-        aidl true
-        buildConfig true
+        aidl = true
+        buildConfig = true
     }
     bundle {
         language {
@@ -105,78 +105,72 @@ android {
     }
 }
 
-repositories {
-    maven { url "https://oss.sonatype.org/content/repositories/snapshots/" }
-    jcenter() // for ico4a
-}
-
-
 dependencies {
     // This solves conflicts error between 
     // org.jetbrains.kotlin:kotlin-stdlib:1.8.0 & org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.6.21
     // leanback uses 1.6.21, but kotlin-stdlib-jdk7 & kotlin-stdlib-jdk8 were 
     // merged into kotlin-stdlib in v1.8.0, causing a class duplication conflict
-    implementation(platform("org.jetbrains.kotlin:kotlin-bom:1.8.0"))
+    implementation(platform(libs.kotlin.bom))
 
-    coreLibraryDesugaring "com.android.tools:desugar_jdk_libs_nio:${desugarVersion}"
+    coreLibraryDesugaring libs.desugar.jdk.libs.nio
 
     //noinspection GradleDynamicVersion
-    compileOnly 'org.jetbrains:annotations:+'
+    compileOnly libs.jetbrains.annotations
 
     // https://mvnrepository.com/artifact/dnsjava/dnsjava
     // 3.x required slf4j, and I haven't researched how many more methods/bloat that adds
-    coreFlavorImplementation 'dnsjava:dnsjava:2.1.9'
+    coreFlavorImplementation libs.dnsjava
 
     // For Tips $
     // https://developer.android.com/google/play/billing/release-notes
     // 6.1.0 is minSDK 19
-    googleFlavorImplementation 'com.android.billingclient:billing:6.0.1'
+    googleFlavorImplementation libs.billing
 
     // See versions constant in /build.gradle
 
     // https://mvnrepository.com/artifact/androidx.annotation/annotation?repo=google
-    implementation "androidx.annotation:annotation:${annotationVersion}"
+    implementation libs.androidx.annotation
     // https://mvnrepository.com/artifact/androidx.leanback/leanback?repo=google
-    implementation "androidx.leanback:leanback:${leanbackVersion}"
+    implementation libs.androidx.leanback
     // https://mvnrepository.com/artifact/androidx.appcompat/appcompat?repo=google
-    implementation "androidx.appcompat:appcompat:${appcompatVersion}"
+    implementation libs.androidx.appcompat
     // https://mvnrepository.com/artifact/androidx.recyclerview/recyclerview?repo=google
-    implementation "androidx.recyclerview:recyclerview:${recyclerviewVersion}"
+    implementation libs.androidx.recyclerview
     // https://github.com/material-components/material-components-android/releases
-    implementation "com.google.android.material:material:${materialVersion}"
+    implementation libs.material
     // https://mvnrepository.com/artifact/androidx.preference/preference?repo=google
-    implementation "androidx.preference:preference:${preferenceVersion}"
+    implementation libs.androidx.preference
     // https://mvnrepository.com/artifact/androidx.leanback/leanback-preference?repo=google
     // https://developer.android.com/jetpack/androidx/releases/leanback
     // 1.2.0-alpha03+: compileSdkVersion 34
-    implementation "androidx.leanback:leanback-preference:1.2.0-alpha02"
+    implementation libs.androidx.leanback.preference
     // https://mvnrepository.com/artifact/androidx.constraintlayout/constraintlayout
     // https://developer.android.com/jetpack/androidx/releases/constraintlayout
     // https://github.com/androidx/constraintlayout
-    implementation 'androidx.constraintlayout:constraintlayout:2.1.4'
+    implementation libs.androidx.constraintlayout
     // https://mvnrepository.com/artifact/androidx.multidex/multidex
-    implementation 'androidx.multidex:multidex:2.0.1'
-    implementation "androidx.lifecycle:lifecycle-runtime:${lifecycleVersion}"
-    implementation "androidx.lifecycle:lifecycle-common-java8:${lifecycleVersion}"
-    implementation 'androidx.swiperefreshlayout:swiperefreshlayout:1.1.0'
+    implementation libs.androidx.multidex
+    implementation libs.androidx.lifecycle.runtime
+    implementation libs.androidx.lifecycle.common.java8
+    implementation libs.androidx.swiperefreshlayout
     // 1.6.1 gives conflicts between org.jetbrains.kotlin:kotlin-stdlib:1.8.0 and org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.6.21
     // Because leanback uses 1.6.21 (So does androidx.lifecycle, but latest uses 1.8.0)
-    implementation "androidx.fragment:fragment:1.6.2"
-    implementation 'androidx.documentfile:documentfile:1.1.0-alpha01'
+    implementation libs.androidx.fragment
+    implementation libs.androidx.documentfile
     // https://developer.android.com/jetpack/androidx/releases/viewpager2
-    implementation 'androidx.viewpager2:viewpager2:1.1.0-beta02'
+    implementation libs.androidx.viewpager2
 
     // https://github.com/alibaba/fastjson2
     // https://mvnrepository.com/artifact/com.alibaba.fastjson2/fastjson2
-    implementation 'com.alibaba.fastjson2:fastjson2:2.0.42.android4'
+    implementation libs.fastjson2
 
     // https://jcifs.samba.org/
     // There's a 1.3.19, but it's not in any gradle repo I can find
-    implementation 'jcifs:jcifs:1.3.17'
+    implementation libs.jcifs
 
     // https://github.com/square/picasso
     // Note: 2.71828 (2018-03-07) is not compatible with other 2.x releases
-    implementation 'com.squareup.picasso:picasso:2.5.2'
+    implementation libs.picasso
 
     // https://github.com/divStar/ico4a
     // May have to switch to https://mvnrepository.com/artifact/org.jclarion/image4j
@@ -184,11 +178,11 @@ dependencies {
 
     // https://github.com/square/okhttp
     // Note: 3.13 requires API 21+
-    implementation 'com.squareup.okhttp3:okhttp:3.12.1'
+    implementation libs.okhttp
 
     // https://github.com/square/okio
     // Note: 2.x is Kotlin
-    implementation 'com.squareup.okio:okio:1.17.4'
+    implementation libs.okio
 
     // https://mvnrepository.com/artifact/net.i2p.android/helper
     //implementation 'net.i2p.android:helper:0.9.5'
@@ -197,10 +191,10 @@ dependencies {
 
     // https://github.com/SumiMakito/AwesomeQRCode
     // Note: 1.2+ is Kotlin
-    implementation 'com.github.SumiMakito:AwesomeQRCode:1.0.6'
+    implementation libs.awesome.qrcode
 
     // https://github.com/google/flexbox-layout
-    implementation 'com.google.android.flexbox:flexbox:3.0.0'
+    implementation libs.flexbox
 
     // https://github.com/grandcentrix/tray
     // grandcentrix's implementation has ConcurrentModificationException errors
@@ -219,8 +213,8 @@ dependencies {
     coreFlavorImplementation project(':BiglyBT-plugin-xmwebui')
     coreFlavorImplementation project(':BiglyBT-plugin-azutp')
 
-    debugImplementation 'com.squareup.leakcanary:leakcanary-android:2.12'
-    debugMinifyImplementation 'com.squareup.leakcanary:leakcanary-android:2.12'
+    debugImplementation libs.leakcanary
+    debugMinifyImplementation libs.leakcanary
 }
 
 tasks.register('copyPluginFiles') {
@@ -287,4 +281,3 @@ if (taskReq.contains("assembleCoreFlavor") || taskReq.contains("bundleCoreFlavor
     preBuild.dependsOn(copyPluginFiles)
 }
 
-apply plugin: 'com.getkeepsafe.dexcount'

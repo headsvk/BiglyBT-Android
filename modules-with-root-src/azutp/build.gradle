@@ -10,21 +10,21 @@ or, just rename this file to build.gradle
 */
 
 android {
-    namespace 'com.vuze.client.plugins.utp'
-    compileSdk rootProject.ext.compileSdkVersion
+    namespace = 'com.vuze.client.plugins.utp'
+    compileSdk = rootProject.ext.compileSdkVersion
 
     defaultConfig {
-        minSdkVersion 14
-        multiDexEnabled true
+        minSdk = 14
+        multiDexEnabled = true
     }
 
 
     compileOptions {
         encoding = "UTF-8"
 
-        coreLibraryDesugaringEnabled true
-        sourceCompatibility JavaVersion.VERSION_1_8
-        targetCompatibility JavaVersion.VERSION_1_8
+        coreLibraryDesugaringEnabled = true
+        sourceCompatibility = JavaVersion.VERSION_1_8
+        targetCompatibility = JavaVersion.VERSION_1_8
     }
 
 
@@ -51,11 +51,11 @@ android {
         }
     }
     lint {
-        abortOnError false
+        abortOnError = false
     }
 }
 
 dependencies {
-    coreLibraryDesugaring "com.android.tools:desugar_jdk_libs_nio:${desugarVersion}"
+    coreLibraryDesugaring libs.desugar.jdk.libs.nio
     implementation project(path: ':core')
 }
