@@ -29,7 +29,7 @@ jobs:
 
       - name: Build debug and release APKs (core + FOSS)
         # Release goes through (partial) R8; building it catches shrinker breakage.
-        run: ./gradlew assembleCoreFlavorFossFlavorDebug assembleCoreFlavorFossFlavorRelease --stacktrace
+        run: ./gradlew :app:testCoreFlavorFossFlavorDebugUnitTest assembleCoreFlavorFossFlavorDebug assembleCoreFlavorFossFlavorRelease --stacktrace
 
       - uses: actions/upload-artifact@v7
         with:

@@ -27,6 +27,7 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.FragmentActivity;
 import androidx.fragment.app.FragmentManager;
 
+import com.biglybt.android.client.rpc.TlsTrust;
 import com.biglybt.android.client.*;
 import com.biglybt.android.client.session.SessionManager;
 import com.biglybt.util.Thunk;
@@ -46,6 +47,10 @@ public class DialogFragmentConnError
 	private static final String KEY_TEXT = "text";
 
 	private static final String KEY_ALLOW_CONTINUE = "allowContinue";
+
+	private static final String KEY_CERT_HOSTPORT = "certHostPort";
+
+	private static final String KEY_CERT_FINGERPRINT = "certFingerprint";
 
 	private static boolean hasAlertDialogOpen = false;
 
@@ -82,6 +87,29 @@ public class DialogFragmentConnError
 		AndroidUtilsUI.showDialog(dlg, fm, TAG);
 	}
 
+	/**
+	 * A trust-on-first-use pinned certificate changed. Offers to trust the new
+	 * one; either way the session is closed so the next connect starts fresh.
+	 */
+	@UiThread
+	public static void openCertChangedDialog(@NonNull FragmentManager fm,
+			CharSequence text, @NonNull String hostPort,
+			@NonNull String newFingerprint) {
+		if (hasAlertDialogOpen || fm.isDestroyed()) {
+			return;
+		}
+		DialogFragmentConnError dlg = new DialogFragmentConnError();
+		Bundle bundle = new Bundle();
+		bundle.putCharSequence(KEY_TEXT, text);
+		bundle.putBoolean(KEY_ALLOW_CONTINUE, false);
+		bundle.putString(KEY_CERT_HOSTPORT, hostPort);
+		bundle.putString(KEY_CERT_FINGERPRINT, newFingerprint);
+		dlg.setArguments(bundle);
+
+		hasAlertDialogOpen = true;
+		AndroidUtilsUI.showDialog(dlg, fm, TAG);
+	}
+
 	@NonNull
 	@Override
 	public Dialog onCreateDialog(Bundle savedInstanceState) {
@@ -97,21 +125,21 @@ public class DialogFragmentConnError
 		AlertDialog.Builder builder = new MaterialAlertDialogBuilder(
 				activity).setTitle(R.string.error_connecting).setMessage(
 						errMsg).setCancelable(true).setNegativeButton(
-								R.string.action_logout, (dialog, which) -> {
-									String remoteProfileID = SessionManager.findRemoteProfileID(
-											activity);
-									if (remoteProfileID == null) {
-										if (activity.isTaskRoot()) {
-											RemoteUtils.openRemoteList(activity);
-										}
-										activity.finish();
-									} else {
-										SessionManager.removeSession(remoteProfileID, true);
-									}
-								});
+								R.string.action_logout, (dialog, which) -> closeSession());
 		if (allowContinue) {
 			builder.setPositiveButton(R.string.button_continue, (dialog, which) -> {
 			});
+		}
+
+		String certHostPort = args.getString(KEY_CERT_HOSTPORT);
+		String certFingerprint = args.getString(KEY_CERT_FINGERPRINT);
+		if (certHostPort != null && certFingerprint != null) {
+			builder.setTitle(R.string.tls_cert_changed_title);
+			builder.setPositiveButton(R.string.tls_trust_new_cert,
+					(dialog, which) -> {
+						TlsTrust.trustCertificate(certHostPort, certFingerprint);
+						closeSession();
+					});
 		}
 
 		return builder.create();
@@ -123,6 +151,13 @@ public class DialogFragmentConnError
 		if (allowContinue) {
 			return;
 		}
+		closeSession();
+
+		super.onCancel(dialog);
+	}
+
+	@Thunk
+	void closeSession() {
 		String remoteProfileID = SessionManager.findRemoteProfileID(activity);
 		if (remoteProfileID == null) {
 			if (activity.isTaskRoot()) {
@@ -132,8 +167,6 @@ public class DialogFragmentConnError
 		} else {
 			SessionManager.removeSession(remoteProfileID, true);
 		}
-
-		super.onCancel(dialog);
 	}
 
 	@Override

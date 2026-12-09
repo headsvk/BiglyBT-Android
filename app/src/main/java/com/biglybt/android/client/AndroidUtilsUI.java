@@ -63,6 +63,7 @@ import com.biglybt.android.client.dialog.DialogFragmentConnError;
 import com.biglybt.android.client.dialog.DialogFragmentNoBrowser;
 import com.biglybt.android.client.rpc.RPC;
 import com.biglybt.android.client.rpc.RPCException;
+import com.biglybt.android.client.rpc.TlsTrust;
 import com.biglybt.android.client.session.SessionManager;
 import com.biglybt.android.client.spanbubbles.SpanBubbles;
 import com.biglybt.android.util.PathInfo;
@@ -1077,6 +1078,24 @@ public class AndroidUtilsUI
 		if (AndroidUtils.DEBUG) {
 			Log.d(TAG,
 					"showConnectionError " + AndroidUtils.getCompressedStackTrace(t, 9));
+		}
+
+		for (Throwable c = t; c != null; c = c.getCause()) {
+			if (c instanceof TlsTrust.CertificateChangedException) {
+				TlsTrust.CertificateChangedException changed = (TlsTrust.CertificateChangedException) c;
+				if (activity == null || activity.isFinishing()) {
+					Log.w(TAG, "can't display " + changed.getMessage());
+					return;
+				}
+				String msg = activity.getString(R.string.tls_cert_changed,
+						changed.hostPort) + "\n\n"
+						+ activity.getString(R.string.tls_cert_fingerprints,
+								changed.oldFingerprint, changed.newFingerprint);
+				OffThread.runOnUIThread(() -> DialogFragmentConnError.openCertChangedDialog(
+						activity.getSupportFragmentManager(), msg, changed.hostPort,
+						changed.newFingerprint));
+				return;
+			}
 		}
 
 		Throwable t2 = (t instanceof RPCException) ? t.getCause() : t;

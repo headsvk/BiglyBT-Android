@@ -182,6 +182,7 @@ dependencies {
 
     // https://github.com/square/okhttp
     implementation libs.okhttp
+    testImplementation libs.junit
 
     // https://github.com/square/okio
     implementation libs.okio

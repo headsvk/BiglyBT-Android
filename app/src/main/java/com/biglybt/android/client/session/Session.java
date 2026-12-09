@@ -28,6 +28,7 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.FragmentActivity;
 
 import com.biglybt.android.client.*;
+import com.biglybt.android.client.rpc.TlsTrust;
 import com.biglybt.android.client.rpc.*;
 import com.biglybt.android.util.BiglyCoreUtils;
 import com.biglybt.android.util.MapUtils;
@@ -439,6 +440,13 @@ public class Session
 			}
 
 			if (!host.endsWith(".i2p") && !AndroidUtils.isURLAlive(rpcUrl)) {
+				TlsTrust.CertificateChangedException certChanged = TlsTrust.takeCertificateChange(
+						host, port);
+				if (certChanged != null) {
+					AndroidUtilsUI.showConnectionError(currentActivityRef.get(),
+							remoteProfile.getID(), certChanged, false);
+					return false;
+				}
 				AndroidUtilsUI.showConnectionError(currentActivityRef.get(),
 						remoteProfile.getID(), R.string.error_remote_not_found, false);
 				return false;

@@ -102,7 +102,7 @@ public class RestJsonClientOkHttp
 			URI uri = new URI(url);
 
 			if (client == null) {
-				client = getUnsafeOkHttpClient(
+				client = createOkHttpClient(
 						supportsSendingGzip && supportsSendingChunk);
 			}
 
@@ -159,7 +159,22 @@ public class RestJsonClientOkHttp
 				now = then;
 			}
 
-			Response response = localClient.newCall(request).execute();
+			Response response;
+			try {
+				response = localClient.newCall(request).execute();
+			} catch (SSLPeerUnverifiedException e) {
+				int port = uri.getPort() > 0 ? uri.getPort()
+						: "https".equalsIgnoreCase(uri.getScheme()) ? 443 : 80;
+				TlsTrust.CertificateChangedException changed = TlsTrust.takeCertificateChange(
+						uri.getHost(), port);
+				if (changed != null) {
+					throw new RPCException(
+							BiglyBTApp.getContext().getString(R.string.tls_cert_changed,
+									changed.hostPort),
+							changed);
+				}
+				throw e;
+			}
 
 			then = System.currentTimeMillis();
 			if (AndroidUtils.DEBUG_RPC) {
@@ -325,44 +340,19 @@ public class RestJsonClientOkHttp
 		return json;
 	}
 
-	private static OkHttpClient getUnsafeOkHttpClient(boolean sendChunkedGzip) {
+	private static OkHttpClient createOkHttpClient(boolean sendChunkedGzip) {
 		try {
-			// Create a trust manager that does not validate certificate chains
-			final TrustManager[] trustAllCerts = new TrustManager[] {
-				new X509TrustManager() {
-					@Override
-					public void checkClientTrusted(
-							java.security.cert.X509Certificate[] chain, String authType) {
-					}
-
-					@Override
-					public void checkServerTrusted(
-							java.security.cert.X509Certificate[] chain, String authType) {
-					}
-
-					@Override
-					public java.security.cert.X509Certificate[] getAcceptedIssuers() {
-						return new java.security.cert.X509Certificate[] {};
-					}
-				}
-			};
-
-			// Install the all-trusting trust manager
-			final SSLContext sslContext = SSLContext.getInstance("SSL");
-			sslContext.init(null, trustAllCerts, new java.security.SecureRandom());
-			// Create an ssl socket factory with our all-trusting manager
-			final SSLSocketFactory sslSocketFactory = sslContext.getSocketFactory();
-
 			OkHttpClient.Builder builder = new OkHttpClient.Builder();
 			if (AndroidUtils.DEBUG_RPC) {
-				Log.d(TAG, "getUnsafeOkHttpClient: sendChunkedGZip=" + sendChunkedGzip);
+				Log.d(TAG, "createOkHttpClient: sendChunkedGZip=" + sendChunkedGzip);
 			}
 			if (sendChunkedGzip) {
 				builder.addInterceptor(new GzipRequestInterceptor());
 			}
-			builder.sslSocketFactory(sslSocketFactory,
-					(X509TrustManager) trustAllCerts[0]);
-			builder.hostnameVerifier((hostname, session) -> true);
+			// CA-verified, or trust-on-first-use pinned (see TlsTrust)
+			builder.sslSocketFactory(TlsTrust.getSocketFactory(),
+					TlsTrust.HANDSHAKE_TRUST_MANAGER);
+			builder.hostnameVerifier(TlsTrust.HOSTNAME_VERIFIER);
 
 			builder.retryOnConnectionFailure(true).connectTimeout(15,
 					TimeUnit.SECONDS).readTimeout(120L, TimeUnit.SECONDS).writeTimeout(

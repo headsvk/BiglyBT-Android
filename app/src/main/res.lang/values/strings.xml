@@ -672,4 +672,8 @@ The data sent is as follows:</string>
 	<string name="authorize">Authorize</string>
 	<string name="authorized_wrong_path_title">Authorization Warning</string>
 	<string name="authorized_wrong_path">It appears you authorized &lt;b>%1$s&lt;/b> instead of &lt;b>%2$s&lt;/b></string>
+	<string name="tls_cert_changed_title">Certificate changed</string>
+	<string name="tls_cert_changed">The security certificate of %1$s has changed since you last connected. This is expected if the remote client\'s certificate was regenerated, but it can also mean someone is intercepting the connection.</string>
+	<string name="tls_cert_fingerprints">Previously trusted SHA-256:\n%1$s\n\nNew SHA-256:\n%2$s</string>
+	<string name="tls_trust_new_cert">Trust new certificate</string>
 </resources>

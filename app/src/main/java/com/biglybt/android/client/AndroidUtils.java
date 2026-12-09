@@ -44,6 +44,7 @@ import androidx.annotation.StringRes;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.drawable.DrawableCompat;
 
+import com.biglybt.android.client.rpc.TlsTrust;
 import com.biglybt.android.client.activity.MetaSearchActivity;
 import com.biglybt.android.client.session.RemoteProfile;
 import com.biglybt.android.client.session.Session;
@@ -353,15 +354,8 @@ public class AndroidUtils
 			if (con instanceof HttpsURLConnection) {
 				HttpsURLConnection conHttps = (HttpsURLConnection) con;
 
-				SSLContext ctx = SSLContext.getInstance("TLS");
-				if (ctx != null) {
-					ctx.init(new KeyManager[0], new TrustManager[] {
-						new DefaultTrustManager()
-					}, new SecureRandom());
-					conHttps.setSSLSocketFactory(ctx.getSocketFactory());
-				}
-
-				conHttps.setHostnameVerifier((hostname, session) -> true);
+				conHttps.setSSLSocketFactory(TlsTrust.getSocketFactory());
+				conHttps.setHostnameVerifier(TlsTrust.HOSTNAME_VERIFIER);
 			}
 
 			con.setConnectTimeout(conTimeout);
