@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+	xmlns:tools="http://schemas.android.com/tools">
+
+	<!-- "All files access", for direct paths to network shares on SHIELD
+	(/storage/<server>/<share>). Without it Android 11+'s MediaProvider lets
+	the app create files in a share's subfolders but refuses deletes and
+	writes to files it didn't create. Not in googleFlavor: Google Play only
+	allows it with a policy declaration. Granted by the user in
+	Settings > Apps > Special app access > All files access, or over adb with
+	"appops set" for the app's uid and MANAGE_EXTERNAL_STORAGE allow. -->
+	<uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
+		tools:ignore="ScopedStorage" />
+
+</manifest>

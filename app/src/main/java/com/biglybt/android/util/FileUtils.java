@@ -665,16 +665,38 @@ public class FileUtils
 			return true;
 		}
 
+		// Writing is what downloads need. Some locations allow creating and
+		// writing files but refuse deletes (seen on SHIELD network shares, inside
+		// subfolders), so a failed delete must not make the folder read-only.
+		// The probe keeps a fixed name so a file that can't be deleted is reused
+		// by the next check instead of piling up.
+		File tempFile = new File(f, "BiglyBT-OkToDelete.tmp");
 		try {
-			File tempFile = new File(f, "BiglyBT-OkToDelete.tmp");
 			if (tempFile.exists()) {
-				return tempFile.delete();
+				return tempFile.delete() || canOpenForWrite(tempFile);
 			}
-			// There are cases where createNewFile creates the file, but delete fails
-			return tempFile.createNewFile() && tempFile.delete();
+			if (!tempFile.createNewFile()) {
+				return false;
+			}
+			if (!tempFile.delete() && AndroidUtils.DEBUG) {
+				Log.d(TAG, "canWrite: can create but not delete in " + f);
+			}
+			return true;
 		} catch (IOException e) {
+			if (AndroidUtils.DEBUG) {
+				Log.d(TAG, "canWrite: " + e + " in " + f);
+			}
 		}
 		return false;
+	}
+
+	private static boolean canOpenForWrite(File f) {
+		// append mode, writes nothing: the file is left as it is
+		try (FileOutputStream ignored = new FileOutputStream(f, true)) {
+			return true;
+		} catch (IOException | SecurityException e) {
+			return false;
+		}
 	}
 
 	@NonNull
