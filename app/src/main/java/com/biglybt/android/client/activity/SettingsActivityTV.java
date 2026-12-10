@@ -521,6 +521,21 @@ public class SettingsActivityTV
 			}
 			return true;
 		}
+		// Same for the ends of the navigation list: stay on the first/last
+		// category instead of jumping into the detail pane.
+		if (event.getAction() == KeyEvent.ACTION_DOWN
+				&& (event.getKeyCode() == KeyEvent.KEYCODE_DPAD_DOWN
+						|| event.getKeyCode() == KeyEvent.KEYCODE_DPAD_UP)) {
+			View focus = getCurrentFocus();
+			if (focus != null && isInside(focus, nav)) {
+				int direction = event.getKeyCode() == KeyEvent.KEYCODE_DPAD_DOWN
+						? View.FOCUS_DOWN : View.FOCUS_UP;
+				View next = focus.focusSearch(direction);
+				if (next == null || !isInside(next, nav)) {
+					return true;
+				}
+			}
+		}
 		return super.dispatchKeyEvent(event);
 	}
 
