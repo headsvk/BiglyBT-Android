@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+	<application>
+		<!-- Fake VPN for VpnKillSwitchTest. Part of the test APK, so it runs
+		     under the test package's UID, not BiglyBT's. -->
+		<service
+			android:name="com.biglybt.android.client.test.KillSwitchTestVpnService"
+			android:exported="false"
+			android:permission="android.permission.BIND_VPN_SERVICE">
+			<intent-filter>
+				<action android:name="android.net.VpnService" />
+			</intent-filter>
+		</service>
+		<!-- What VpnKillSwitchTest binds to. The test code runs in BiglyBT's
+		     process (BiglyBT's UID), which can't bind the VPN service above
+		     (BIND_VPN_SERVICE). This one binds it from the test APK's own UID.
+		     The VPN is up while the test is bound to this service. -->
+		<service
+			android:name="com.biglybt.android.client.test.KillSwitchTestVpnController"
+			android:exported="true" />
+	</application>
+</manifest>

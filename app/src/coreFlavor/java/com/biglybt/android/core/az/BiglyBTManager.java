@@ -309,6 +309,18 @@ public class BiglyBTManager
 			}
 		}
 
+		// Back "Enforce Bind IP" at the OS level (DNS, unbound sockets), from
+		// before the core starts
+		BindNetworkEnforcer bindEnforcer = new BindNetworkEnforcer(
+				BiglyBTApp.getContext());
+		COConfigurationManager.addAndFireParameterListeners(new String[] {
+			Connection.BCFG_ENFORCE_BIND_IP,
+			Connection.SCFG_BIND_IP
+		}, parameterName -> bindEnforcer.update(
+				COConfigurationManager.getBooleanParameter(
+						Connection.BCFG_ENFORCE_BIND_IP),
+				COConfigurationManager.getStringParameter(Connection.SCFG_BIND_IP)));
+
 		// When user sets configs that we overwrite on reboot, mark a flag so
 		// we don't set that config on reboot.
 		COConfigurationManager.addParameterListener(

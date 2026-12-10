@@ -21,6 +21,8 @@ import androidx.annotation.Keep;
 import java.net.*;
 import java.util.*;
 
+import com.biglybt.core.networkmanager.admin.NetworkAdmin;
+
 import org.xbill.DNS.*;
 import org.xbill.DNS.Record;
 
@@ -210,7 +212,7 @@ public class DNSProvider
 			for (int attribute : attributes) {
 				Lookup lookup = new Lookup(host, attribute);
 
-				lookup.setResolver(new SimpleResolver(server));
+				lookup.setResolver(boundResolver(server));
 
 
 				setCache(server, lookup);
@@ -250,6 +252,7 @@ public class DNSProvider
 
 		try{
 			Lookup l = new Lookup(query, Type.TXT);
+			l.setResolver(boundResolver(null));
 
 			setCache(null, l);
 
@@ -281,6 +284,7 @@ public class DNSProvider
 	{
 		try{
 			Lookup l = new Lookup(query, Type.TXT);
+			l.setResolver(boundResolver(null));
 
 			setCache(null, l);
 
@@ -309,6 +313,45 @@ public class DNSProvider
 
 			throw( new UnknownHostException(
 					query + ": " + Debug.getNestedExceptionMessage(e)));
+		}
+	}
+
+	/**
+	 * A resolver whose queries leave from the core's bind address, like the
+	 * core's own connections. Unbound, dnsjava sends from any interface, so
+	 * with "Bind IP" set to a VPN interface its queries went out over the
+	 * normal network once the VPN dropped (VpnKillSwitchTest). When an enforced
+	 * bind interface is missing the core's bind address is 127.0.0.1, which
+	 * stops them.
+	 *
+	 * @param server DNS server, or null for the system's DNS servers
+	 */
+	private static Resolver boundResolver(String server)
+			throws UnknownHostException {
+		if (server != null) {
+			SimpleResolver r = new SimpleResolver(server);
+			bindToCoreAddress(r);
+			return r;
+		}
+		ExtendedResolver er = new ExtendedResolver();
+		for (Resolver r : er.getResolvers()) {
+			if (r instanceof SimpleResolver) {
+				bindToCoreAddress((SimpleResolver) r);
+			}
+		}
+		return er;
+	}
+
+	private static void bindToCoreAddress(SimpleResolver r) {
+		try {
+			InetAddress target = r.getAddress().getAddress();
+			InetAddress local = NetworkAdmin.getSingleton().getMultiHomedOutgoingRoundRobinBindAddress(
+					target);
+			if (local != null) {
+				r.setLocalAddress(local);
+			}
+		} catch (Throwable t) {
+			Debug.out(t);
 		}
 	}
 

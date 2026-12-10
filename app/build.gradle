@@ -11,6 +11,7 @@ android {
         // a.b.c -> aabbccdd, where dd = build #
         versionCode = 1030404
         vectorDrawables.useSupportLibrary = true
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     buildTypes {
         debug {
@@ -183,6 +184,9 @@ dependencies {
     // https://github.com/square/okhttp
     implementation libs.okhttp
     testImplementation libs.junit
+    // Emulator tests (src/androidTestCoreFlavor), run in CI by the "emulator" job
+    androidTestImplementation libs.androidx.test.runner
+    androidTestImplementation libs.androidx.test.ext.junit
 
     // https://github.com/square/okio
     implementation libs.okio

@@ -270,12 +270,18 @@ public class BiglyBTService
 		@Override
 		public int getParamInt(String key)
 				throws RemoteException {
+			if (!isConfigReady()) {
+				return 0;
+			}
 			return COConfigurationManager.getIntParameter(key);
 		}
 
 		@Override
 		public boolean setParamInt(String key, int val)
 				throws RemoteException {
+			if (!isConfigReady()) {
+				return false;
+			}
 			ConfigurationManager manager = getConfigurationManager();
 			boolean mightChange;
 			try {
@@ -291,12 +297,18 @@ public class BiglyBTService
 		@Override
 		public long getParamLong(String key)
 				throws RemoteException {
+			if (!isConfigReady()) {
+				return 0;
+			}
 			return COConfigurationManager.getLongParameter(key);
 		}
 
 		@Override
 		public boolean setParamLong(String key, long val)
 				throws RemoteException {
+			if (!isConfigReady()) {
+				return false;
+			}
 			ConfigurationManager manager = getConfigurationManager();
 			boolean mightChange;
 			try {
@@ -312,12 +324,18 @@ public class BiglyBTService
 		@Override
 		public float getParamFloat(String key)
 				throws RemoteException {
+			if (!isConfigReady()) {
+				return 0;
+			}
 			return COConfigurationManager.getFloatParameter(key);
 		}
 
 		@Override
 		public boolean setParamFloat(String key, float val)
 				throws RemoteException {
+			if (!isConfigReady()) {
+				return false;
+			}
 			ConfigurationManager manager = getConfigurationManager();
 			boolean mightChange;
 			try {
@@ -333,12 +351,18 @@ public class BiglyBTService
 		@Override
 		public String getParamString(String key)
 				throws RemoteException {
+			if (!isConfigReady()) {
+				return "";
+			}
 			return COConfigurationManager.getStringParameter(key);
 		}
 
 		@Override
 		public boolean setParamString(String key, String val)
 				throws RemoteException {
+			if (!isConfigReady()) {
+				return false;
+			}
 			ConfigurationManager manager = getConfigurationManager();
 			boolean mightChange;
 			try {
@@ -354,12 +378,18 @@ public class BiglyBTService
 		@Override
 		public boolean getParamBool(String key)
 				throws RemoteException {
+			if (!isConfigReady()) {
+				return false;
+			}
 			return COConfigurationManager.getBooleanParameter(key);
 		}
 
 		@Override
 		public boolean setParamBool(String key, boolean val)
 				throws RemoteException {
+			if (!isConfigReady()) {
+				return false;
+			}
 			ConfigurationManager manager = getConfigurationManager();
 			boolean mightChange;
 			try {
@@ -370,6 +400,20 @@ public class BiglyBTService
 			}
 			boolean set = manager.setParameter(key, val);
 			return mightChange && set;
+		}
+
+		/**
+		 * Config calls before the core is created would initialize the core's
+		 * configuration too early (wrong config root, before
+		 * BiglyBTManager.buildCustomFile), leaving the core broken. Ignore them.
+		 */
+		private boolean isConfigReady() {
+			if (biglyBTManager != null) {
+				return true;
+			}
+			logw("Config call before the core was created; ignored "
+					+ AndroidUtils.getCompressedStackTrace());
+			return false;
 		}
 
 		private ConfigurationDefaults getConfigurationDefaults() {
@@ -713,7 +757,7 @@ public class BiglyBTService
 	final Map<IBinder, IBiglyCoreCallback> mapListeners = new HashMap<>();
 
 	@Thunk
-	BiglyBTManager biglyBTManager;
+	volatile BiglyBTManager biglyBTManager;
 
 	@Thunk
 	static boolean isCoreStopping;

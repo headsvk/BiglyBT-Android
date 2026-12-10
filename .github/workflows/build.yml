@@ -29,7 +29,7 @@ jobs:
 
       - name: Build debug and release APKs (core + FOSS)
         # Release goes through (partial) R8; building it catches shrinker breakage.
-        run: ./gradlew :app:testCoreFlavorFossFlavorDebugUnitTest assembleCoreFlavorFossFlavorDebug assembleCoreFlavorFossFlavorRelease --stacktrace
+        run: ./gradlew :app:testCoreFlavorFossFlavorDebugUnitTest assembleCoreFlavorFossFlavorDebug assembleCoreFlavorFossFlavorRelease assembleCoreFlavorFossFlavorDebugAndroidTest --stacktrace
 
       - uses: actions/upload-artifact@v7
         with:
@@ -43,3 +43,52 @@ jobs:
           name: biglybt-coreFlavorFossFlavor-release
           path: app/build/outputs/apk/coreFlavorFossFlavor/release/*.apk
           if-no-files-found: error
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: biglybt-coreFlavorFossFlavor-androidTest
+          path: app/build/outputs/apk/androidTest/coreFlavorFossFlavor/debug/*.apk
+          if-no-files-found: error
+
+  emulator:
+    # Runs the APKs built above on an Android emulator:
+    #  - scripts/ci/release-smoke.sh: release (R8) build starts cleanly, web UI
+    #    only on 127.0.0.1:9093
+    #  - app/src/androidTestCoreFlavor: VPN kill switch test
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: biglybt-coreFlavorFossFlavor-*
+          path: apks
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run emulator tests
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -no-snapshot -noaudio -no-boot-anim -gpu swiftshader_indirect
+          script: bash scripts/ci/emulator-tests.sh apks
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: emulator-test-logs
+          path: |
+            release-smoke-logcat.txt
+            instrumentation-*.txt
+          if-no-files-found: ignore

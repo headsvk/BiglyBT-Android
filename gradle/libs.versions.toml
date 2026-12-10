@@ -57,6 +57,8 @@ auto-parcel-processor = { module = "com.github.frankiesardo:auto-parcel-processo
 
 leakcanary = "com.squareup.leakcanary:leakcanary-android:2.14"
 junit = "junit:junit:4.13.2"
+androidx-test-runner = "androidx.test:runner:1.7.0"
+androidx-test-ext-junit = "androidx.test.ext:junit:1.3.0"
 mockito-core = "org.mockito:mockito-core:5.25.0"
 
 # KNOWN ISSUE: R8 (bundled 9.5.29, also 9.6.1 and 9.7.0-alpha01) hoists the loop

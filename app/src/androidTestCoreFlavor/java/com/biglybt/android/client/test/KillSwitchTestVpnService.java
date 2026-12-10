@@ -1,0 +1,113 @@
+package com.biglybt.android.client.test;
+
+import android.content.Intent;
+import android.net.VpnService;
+import android.os.Binder;
+import android.os.IBinder;
+import android.os.ParcelFileDescriptor;
+import android.util.Log;
+
+import java.io.FileInputStream;
+import java.io.IOException;
+
+/**
+ * A VPN that exists only to provide a tun interface for
+ * {@link VpnKillSwitchTest}. It routes everything into the tun and drops it.
+ * <p/>
+ * The VPN is up while the test is bound to this service (with
+ * {@link #ACTION_TEST_BIND}) and goes away, taking the tun interface with
+ * it, when the test unbinds. Binding avoids the background-start limits on
+ * starting a service.
+ */
+public class KillSwitchTestVpnService
+	extends VpnService
+{
+	static final String ACTION_TEST_BIND = "com.biglybt.android.client.test.KILL_SWITCH_VPN";
+
+	static final String TUN_IPV4 = "10.66.0.2";
+
+	private static final String TAG = "KillSwitchVpn";
+
+	private ParcelFileDescriptor tun;
+
+	private Thread drainThread;
+
+	@Override
+	public IBinder onBind(Intent intent) {
+		if (!ACTION_TEST_BIND.equals(intent.getAction())) {
+			return super.onBind(intent);
+		}
+		up();
+		return new Binder();
+	}
+
+	@Override
+	public boolean onUnbind(Intent intent) {
+		if (ACTION_TEST_BIND.equals(intent.getAction())) {
+			down();
+			stopSelf();
+		}
+		return false;
+	}
+
+	@Override
+	public void onRevoke() {
+		down();
+		super.onRevoke();
+	}
+
+	@Override
+	public void onDestroy() {
+		down();
+		super.onDestroy();
+	}
+
+	private synchronized void up() {
+		if (tun != null) {
+			return;
+		}
+		// With the ACTIVATE_VPN appop granted, prepare() needs no user consent:
+		// it returns null and makes this package the active VPN app.
+		Intent consent = prepare(this);
+		if (consent != null) {
+			Log.e(TAG, "VPN needs user consent: appops ACTIVATE_VPN not granted");
+			return;
+		}
+		tun = new Builder().setSession("BiglyBT kill switch test").addAddress(
+				TUN_IPV4, 32).addRoute("0.0.0.0", 0).addAddress("fd66::2",
+						128).addRoute("::", 0).addDnsServer("10.66.0.1").setBlocking(
+								true).establish();
+		if (tun == null) {
+			Log.e(TAG, "establish() returned null");
+			return;
+		}
+		final ParcelFileDescriptor fd = tun;
+		drainThread = new Thread(() -> {
+			// Read and drop whatever the apps send into the tun
+			byte[] buf = new byte[32767];
+			long packets = 0;
+			try (FileInputStream in = new FileInputStream(fd.getFileDescriptor())) {
+				while (in.read(buf) >= 0) {
+					packets++;
+				}
+			} catch (IOException ignore) {
+				// closed
+			}
+			Log.i(TAG, "tun closed after " + packets + " packets");
+		}, "KillSwitchVpnDrain");
+		drainThread.start();
+		Log.i(TAG, "VPN up");
+	}
+
+	private synchronized void down() {
+		if (tun == null) {
+			return;
+		}
+		try {
+			tun.close();
+		} catch (IOException ignore) {
+		}
+		tun = null;
+		Log.i(TAG, "VPN down");
+	}
+}
