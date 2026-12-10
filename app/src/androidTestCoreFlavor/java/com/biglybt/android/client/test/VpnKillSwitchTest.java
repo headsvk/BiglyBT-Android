@@ -34,9 +34,9 @@ import java.util.List;
  * networks (Wi-Fi, mobile), including DNS queries the system resolver makes on
  * its behalf, excluding loopback (see {@link LeakMeasurementTest}).
  * <p/>
- * Not covered: the core starting while the VPN is already down. Its own
- * sockets are then bound to 127.0.0.1, but system resolver DNS isn't blocked
- * until the VPN comes up (see BindNetworkEnforcer).
+ * {@link #enforceBindIp_coreStartedWhileVpnDown_waitsForVpn} covers the core
+ * starting while the VPN is already down: its start must be held until the
+ * VPN is up (see BindNetworkEnforcer.awaitBindNetwork).
  * <p/>
  * {@link #control_withoutEnforce_trafficLeaks} runs the same scenario without
  * "Enforce Bind IP" and must see traffic, which shows the measurement can
@@ -66,6 +66,95 @@ public class VpnKillSwitchTest
 				+ " bytes). If this fails the leak measurement is not working.",
 				leaked > 0);
 	}
+
+	/**
+	 * The core starts while the VPN is already down (e.g. after a reboot, or
+	 * the VPN app is slow). There is no VPN network to bind the process to, so
+	 * the core start must be held until the VPN is up, and then go ahead.
+	 */
+	@Test
+	public void enforceBindIp_coreStartedWhileVpnDown_waitsForVpn()
+			throws Exception {
+		int uid = Process.myUid();
+		shell("appops set " + instr().getContext().getPackageName()
+				+ " ACTIVATE_VPN allow");
+		shell("appops set " + APP_PKG + " GET_USAGE_STATS allow");
+
+		stopCoreService();
+		String tun = vpnUp();
+		startCoreService();
+		waitForCoreUp(uid);
+		try (CoreBinding b = bindCore()) {
+			b.core.setParamString("Bind IP", tun);
+			b.core.setParamBool("Enforce Bind IP", true);
+			b.core.setParamBool("Check Bind IP On Start", true);
+		}
+		stopCoreService();
+		vpnDown();
+		waitFor("tun interface to disappear", 30_000, () -> tunName() == null);
+
+		long netStart = uidNetworkTxBytes(uid);
+		long dnsStart = uidNetworkTxBytes(uid, TAG_SYSTEM_DNS);
+		startCoreService();
+		// This test runs in BiglyBT's UI process: its reports to
+		// rpc.biglybt.com must be held too
+		com.biglybt.android.client.AnalyticsTracker.getInstance().logEvent(
+				"VpnKillSwitchTest");
+		waitFor("core service process", 30_000,
+				() -> !shell("pidof " + APP_PKG + ":core_service").trim().isEmpty());
+		long heldStart = SystemClock.elapsedRealtime();
+		java.util.Set<String> heldPeers = new java.util.LinkedHashSet<>();
+		String tunHex = procHex(KillSwitchTestVpnService.TUN_IPV4);
+		long lastLogged = 0;
+		int tick = 0;
+		while (SystemClock.elapsedRealtime() - heldStart < HELD_WINDOW_MS) {
+			SystemClock.sleep(1_000);
+			for (String l : sockets(uid, "tcp", "tcp6", "udp", "udp6")) {
+				String[] f = l.split("\\s+");
+				if (!f[3].matches("[0:]+") && !f[3].contains("0100007F:")) {
+					heldPeers.add(f[0] + " " + f[2] + " -> " + f[3] + " st=" + f[4]);
+				}
+			}
+			// Leftovers of the previous core's VPN connections (any owner)
+			for (String t : new String[] { "tcp", "tcp6" }) {
+				for (String l : shell("cat /proc/net/" + t).split("\n")) {
+					if (l.contains(tunHex + ":")) {
+						heldPeers.add("leftover " + t + " " + l.trim());
+					}
+				}
+			}
+			if (++tick % 5 == 0) {
+				long now = uidNetworkTxBytes(uid) - netStart;
+				if (now != lastLogged) {
+					Log.w(TAG, "held t+" + tick + "s: " + now + " bytes on networks");
+					lastLogged = now;
+				}
+			}
+		}
+		for (String p : heldPeers) {
+			Log.i(TAG, "held, socket: " + p);
+		}
+
+		assertTrue("Core service process still alive while held",
+				!shell("pidof " + APP_PKG + ":core_service").trim().isEmpty());
+		assertTrue("Core started (web UI listening) although the VPN is down",
+				sockets(uid, "tcp", "tcp6").stream().noneMatch(l -> {
+					String[] f = l.split("\\s+");
+					return f[2].endsWith(":2385") && f[4].equals("0A");
+				}));
+		long leaked = uidNetworkTxBytes(uid) - netStart;
+		Log.i(TAG, "core held with VPN down: leaked=" + leaked + ", of which DNS "
+				+ (uidNetworkTxBytes(uid, TAG_SYSTEM_DNS) - dnsStart));
+		assertEquals("Bytes sent by BiglyBT while its start was held", 0, leaked);
+
+		// VPN back: the core must start and use it
+		assertEquals("tun interface name after reconnecting", tun, vpnUp());
+		waitForCoreUp(uid);
+		waitForTrafficThroughVpn(uid, "after the VPN came up");
+	}
+
+	/** How long to watch a held core start */
+	private static final long HELD_WINDOW_MS = 60_000;
 
 	@After
 	public void tearDown() {

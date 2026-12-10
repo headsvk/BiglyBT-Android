@@ -18,7 +18,6 @@ package com.biglybt.android.core.az;
 
 import android.content.Context;
 import android.net.ConnectivityManager;
-import android.net.LinkAddress;
 import android.net.LinkProperties;
 import android.net.Network;
 import android.net.NetworkCapabilities;
@@ -27,6 +26,8 @@ import android.util.Log;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+
+import com.biglybt.android.util.BindNetworks;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -79,17 +80,7 @@ public final class BindNetworkEnforcer
 	 *          ';' (or ',' / whitespace)
 	 */
 	public synchronized void update(boolean enforce, @Nullable String bindIP) {
-		String[] tokens = null;
-		if (enforce && bindIP != null && !bindIP.trim().isEmpty()) {
-			tokens = bindIP.trim().split("[;,\\s]+");
-			for (int i = 0; i < tokens.length; i++) {
-				// "eth0[1]" style (n-th address of an interface) -> "eth0"
-				int bracket = tokens[i].indexOf('[');
-				if (bracket > 0) {
-					tokens[i] = tokens[i].substring(0, bracket);
-				}
-			}
-		}
+		String[] tokens = enforce ? BindNetworks.parse(bindIP) : null;
 		bindTokens = tokens;
 		if (tokens != null && !started) {
 			start();
@@ -124,7 +115,62 @@ public final class BindNetworkEnforcer
 				});
 	}
 
+	/**
+	 * Blocks while "Enforce Bind IP" is on and the bind network hasn't been up
+	 * since this process started (e.g. the core starts while the VPN is down).
+	 * Nothing can be bound then, so system resolver DNS could leak; the caller
+	 * holds the core start instead. Returns once the process is bound, or
+	 * "Enforce Bind IP" is turned off, or Bind IP is loopback only (sleep mode,
+	 * which has no network to wait for).
+	 *
+	 * @param waiting called with the Bind IP when waiting starts, and with null
+	 *          when it ends
+	 */
+	public synchronized void awaitBindNetwork(
+			@NonNull WaitListener waiting) throws InterruptedException {
+		boolean waited = false;
+		try {
+			while (mustWait()) {
+				if (!waited) {
+					waited = true;
+					String what = String.join(";", bindTokens);
+					Log.w(TAG, "Holding core start until " + what + " is up");
+					waiting.onWaiting(what);
+				}
+				wait();
+			}
+		} finally {
+			if (waited) {
+				Log.i(TAG, "Bind network wait over; bound to " + bound);
+				waiting.onWaiting(null);
+			}
+		}
+	}
+
+	public interface WaitListener
+	{
+		void onWaiting(@Nullable String bindIP);
+	}
+
+	private boolean mustWait() {
+		String[] tokens = bindTokens;
+		if (tokens == null || bound != null) {
+			return false;
+		}
+		for (String token : tokens) {
+			if (!BindNetworks.isLoopback(token)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	private void reevaluate() {
+		reevaluateBinding();
+		notifyAll();
+	}
+
+	private void reevaluateBinding() {
 		String[] tokens = bindTokens;
 		if (tokens == null) {
 			if (bound != null) {
@@ -136,7 +182,7 @@ public final class BindNetworkEnforcer
 		}
 
 		for (Map.Entry<Network, LinkProperties> e : networks.entrySet()) {
-			if (matches(e.getValue(), tokens)) {
+			if (BindNetworks.matches(e.getValue(), tokens)) {
 				Network network = e.getKey();
 				warnedNotUp = false;
 				if (!network.equals(bound)) {
@@ -155,30 +201,14 @@ public final class BindNetworkEnforcer
 		// the lost network makes all traffic fail, which is what we want.
 		//
 		// If it hasn't been up since the process started there is nothing to
-		// bind to: the core's own sockets are safe (bound to 127.0.0.1), but
-		// system resolver DNS can go out on another network until it comes up.
+		// bind to, and system resolver DNS could go out on another network.
 		// (Binding to netd's "unreachable" network would block it, but apps
-		// aren't allowed to: bindProcessToNetwork returns false.)
+		// aren't allowed to: bindProcessToNetwork returns false.) So the core
+		// isn't started until it is up: see awaitBindNetwork.
 		if (bound == null && !warnedNotUp) {
 			warnedNotUp = true;
 			Log.w(TAG, "Bind network for " + String.join(";", tokens)
 					+ " not up yet; process not bound");
 		}
-	}
-
-	private static boolean matches(@NonNull LinkProperties lp,
-			@NonNull String[] tokens) {
-		String iface = lp.getInterfaceName();
-		for (String token : tokens) {
-			if (token.equals(iface)) {
-				return true;
-			}
-			for (LinkAddress la : lp.getLinkAddresses()) {
-				if (token.equals(la.getAddress().getHostAddress())) {
-					return true;
-				}
-			}
-		}
-		return false;
 	}
 }

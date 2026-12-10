@@ -797,6 +797,18 @@ public class BiglyBTService
 	@Thunk
 	boolean coreStarted;
 
+	/**
+	 * Bind IP the core start is held for ("Enforce Bind IP" with the bind
+	 * network, usually a VPN, down), or null
+	 */
+	@Nullable
+	private volatile String waitingForBindNetwork;
+
+	public void setWaitingForBindNetwork(@Nullable String bindIP) {
+		waitingForBindNetwork = bindIP;
+		updateNotification();
+	}
+
 	@Thunk
 	boolean webUIStarted;
 
@@ -1391,6 +1403,9 @@ public class BiglyBTService
 			int id = restartService ? R.string.core_noti_restarting
 					: R.string.core_noti_stopping;
 			subTitle = resources.getString(id);
+		} else if (waitingForBindNetwork != null) {
+			subTitle = resources.getString(R.string.core_noti_waiting_bind,
+					waitingForBindNetwork);
 		} else {
 			if (biglyBTManager != null && biglyBTManager.isBindToLocalHost()) {
 				subTitle = resources.getString(

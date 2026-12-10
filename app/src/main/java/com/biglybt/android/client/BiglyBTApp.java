@@ -125,6 +125,9 @@ public class BiglyBTApp
 	}
 
 	private static void initCoreProcess() {
+		// Nothing may go out before the VPN kill switch is in place (released
+		// by BiglyBTManager)
+		AnalyticsTrackerBare.holdSends();
 		initCommonAsync();
 	}
 

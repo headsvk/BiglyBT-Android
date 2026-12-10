@@ -3,6 +3,7 @@
 	<string name="core_noti_title">BiglyBT Torrenting Service</string>
 	<string name="core_noti_restarting">Restarting</string>
 	<string name="core_noti_starting">Starting</string>
+	<string name="core_noti_waiting_bind">Waiting for %1$s (Enforce Bind IP)</string>
 	<string name="core_noti_stopping">Stopping</string>
 	<!-- Notification when core is running -->
 	<plurals name="core_noti_running">

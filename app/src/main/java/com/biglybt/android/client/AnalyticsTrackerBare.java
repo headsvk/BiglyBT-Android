@@ -18,6 +18,11 @@ package com.biglybt.android.client;
 
 import android.app.Activity;
 import android.content.Context;
+import android.net.ConnectivityManager;
+import android.net.LinkProperties;
+import android.net.Network;
+import android.net.NetworkCapabilities;
+import android.net.NetworkRequest;
 import android.os.Build;
 import android.os.StrictMode;
 import android.util.Log;
@@ -28,6 +33,7 @@ import androidx.fragment.app.DialogFragment;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentActivity;
 
+import com.biglybt.android.util.BindNetworks;
 import com.biglybt.android.util.JSONUtils;
 import com.biglybt.android.util.MapUtils;
 import com.biglybt.util.Thunk;
@@ -371,8 +377,109 @@ public class AnalyticsTrackerBare
 		log(KEY_LISTENERID_ANDROID, KEY_OPID_LOG, map, true);
 	}
 
+	/**
+	 * Sends waiting for {@link #releaseHeldSends()}, or null when sending is
+	 * allowed
+	 */
+	private static List<Runnable> heldSends = null;
+
+	/**
+	 * Core process: hold everything sent to the server until the VPN kill
+	 * switch ("Enforce Bind IP") is in place, so it can't go out over another
+	 * network. The core service calls {@link #releaseHeldSends()} once the
+	 * process is bound to the bind network, or isn't enforcing.
+	 */
+	public static synchronized void holdSends() {
+		if (heldSends == null) {
+			heldSends = new ArrayList<>();
+		}
+	}
+
+	public static void releaseHeldSends() {
+		List<Runnable> held;
+		synchronized (AnalyticsTrackerBare.class) {
+			held = heldSends;
+			heldSends = null;
+		}
+		if (held != null) {
+			for (Runnable send : held) {
+				send.run();
+			}
+		}
+	}
+
+	/** UI process: sends waiting for the Bind IP network, or null */
+	private static List<Runnable> waitingForBindNetwork = null;
+
+	private static void waitForBindNetwork(@NonNull Runnable send) {
+		synchronized (AnalyticsTrackerBare.class) {
+			if (waitingForBindNetwork != null) {
+				waitingForBindNetwork.add(send);
+				return;
+			}
+			waitingForBindNetwork = new ArrayList<>();
+			waitingForBindNetwork.add(send);
+		}
+		Log.i(TAG, "VPN kill switch on and its network is down: holding reports");
+		ConnectivityManager cm = (ConnectivityManager) BiglyBTApp.getContext().getSystemService(
+				Context.CONNECTIVITY_SERVICE);
+		if (cm == null) {
+			return;
+		}
+		// Without NOT_VPN, so VPNs are included
+		NetworkRequest request = new NetworkRequest.Builder().removeCapability(
+				NetworkCapabilities.NET_CAPABILITY_NOT_VPN).build();
+		cm.registerNetworkCallback(request,
+				new ConnectivityManager.NetworkCallback() {
+					@Override
+					public void onLinkPropertiesChanged(@NonNull Network network,
+							@NonNull LinkProperties lp) {
+						String[] bind = BindNetworks.userEnforcedBind();
+						if (bind != null && !BindNetworks.matches(lp, bind)) {
+							return;
+						}
+						List<Runnable> sends;
+						synchronized (AnalyticsTrackerBare.class) {
+							sends = waitingForBindNetwork;
+							waitingForBindNetwork = null;
+						}
+						cm.unregisterNetworkCallback(this);
+						if (sends != null) {
+							for (Runnable r : sends) {
+								r.run();
+							}
+						}
+					}
+				});
+	}
+
 	private static void log(String listenerID, String opID,
 			Map<String, Object> mapValues, boolean async) {
+		synchronized (AnalyticsTrackerBare.class) {
+			if (heldSends != null) {
+				heldSends.add(() -> log(listenerID, opID, mapValues, true));
+				return;
+			}
+		}
+		// UI process with the VPN kill switch on: send only through the Bind IP
+		// network (its own sockets and DNS); hold until it is up. (The core
+		// process is bound to that network as a whole.)
+		Network route = null;
+		if (!BiglyBTApp.isCoreProcess) {
+			String[] bind = null;
+			try {
+				bind = BindNetworks.userEnforcedBind();
+			} catch (Throwable t) {
+				Log.w(TAG, "userEnforcedBind", t);
+			}
+			if (bind != null) {
+				route = BindNetworks.find(BiglyBTApp.getContext(), bind);
+				if (route == null) {
+					waitForBindNetwork(() -> log(listenerID, opID, mapValues, true));
+					return;
+				}
+			}
+		}
 		Map<String, Object> mapCommand = new HashMap<>();
 		mapCommand.put(KEY_LISTENER_ID, listenerID);
 		mapCommand.put(KEY_OP_ID, opID);
@@ -391,6 +498,11 @@ public class AnalyticsTrackerBare
 			clientBuilder.retryOnConnectionFailure(true).connectTimeout(15,
 					TimeUnit.SECONDS).readTimeout(120L, TimeUnit.SECONDS).writeTimeout(
 							15L, TimeUnit.SECONDS);
+			if (route != null) {
+				final Network via = route;
+				clientBuilder.socketFactory(via.getSocketFactory()).dns(
+						host -> Arrays.asList(via.getAllByName(host)));
+			}
 			OkHttpClient client = clientBuilder.build();
 
 			Request.Builder builder = new Request.Builder().url(

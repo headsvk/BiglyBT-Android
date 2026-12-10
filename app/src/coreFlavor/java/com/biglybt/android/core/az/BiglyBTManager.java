@@ -31,6 +31,7 @@ import androidx.annotation.WorkerThread;
 import com.biglybt.android.client.*;
 import com.biglybt.android.client.rpc.RPC;
 import com.biglybt.android.client.service.BiglyBTService;
+import com.biglybt.android.util.BindNetworks;
 import com.biglybt.android.util.MapUtils;
 import com.biglybt.android.util.NetworkState;
 import com.biglybt.core.Core;
@@ -308,6 +309,17 @@ public class BiglyBTManager
 				bindParamListener.parameterChanged(bindID);
 			}
 		}
+		// The UI process needs the user's kill switch settings too (to hold its
+		// own reports while the VPN is down), but can't read the core config:
+		// copy the cached user values to the app preferences
+		COConfigurationManager.addAndFireParameterListeners(new String[] {
+			PREFIX_USER + Connection.BCFG_ENFORCE_BIND_IP,
+			PREFIX_USER + Connection.SCFG_BIND_IP
+		}, parameterName -> BindNetworks.saveUserBind(
+				COConfigurationManager.getBooleanParameter(
+						PREFIX_USER + Connection.BCFG_ENFORCE_BIND_IP, false),
+				COConfigurationManager.getStringParameter(
+						PREFIX_USER + Connection.SCFG_BIND_IP, "")));
 
 		// Back "Enforce Bind IP" at the OS level (DNS, unbound sockets), from
 		// before the core starts
@@ -394,6 +406,20 @@ public class BiglyBTManager
 
 		// core set Plugin.DHT.dht.logging true boolean
 		// core log on 'Distributed DB'
+
+		// With "Enforce Bind IP" on and the bind network (usually a VPN) down,
+		// nothing can be bound yet, so hold the core start until it is up: the
+		// core resolves trackers, DHT bootstrap etc. as soon as it starts.
+		try {
+			bindEnforcer.awaitBindNetwork(service::setWaitingForBindNetwork);
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+			throw new IllegalStateException("Interrupted waiting for bind network",
+					e);
+		}
+		// The process is bound to the bind network now (or not enforcing): the
+		// app's own reports to rpc.biglybt.com, held since process start, may go
+		AnalyticsTrackerBare.releaseHeldSends();
 
 		core = CoreFactory.create();
 
