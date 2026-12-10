@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+	<item android:state_focused="true">
+		<shape>
+			<corners android:radius="24dp"/>
+			<solid android:color="@color/tv_focus_surface"/>
+		</shape>
+	</item>
+	<item android:state_activated="true">
+		<shape>
+			<corners android:radius="24dp"/>
+			<solid android:color="@color/tv_selected_surface"/>
+		</shape>
+	</item>
+	<item android:drawable="@android:color/transparent"/>
+</selector>

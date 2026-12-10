@@ -36,7 +36,7 @@
 		<item name="actionBarSize">?android:attr/actionBarSize</item>
 		<item name="homeAsUpIndicator">?android:attr/homeAsUpIndicator</item>
 
-		<item name="alertDialogTheme">@style/Theme.AppCompat.Dialog.Alert</item>
+		<item name="alertDialogTheme">@style/TvAlertDialogTheme</item>
 		<item name="alertDialogStyle">@style/AlertDialog.AppCompat</item>
 
 		<item name="switchStyle">@style/MySwitchStyle</item>
@@ -49,7 +49,7 @@
 
 
 		<!-- New MaterialComponents attributes. -->
-		<item name="materialAlertDialogTheme">@style/ThemeOverlay.MaterialComponents.MaterialAlertDialog</item>
+		<item name="materialAlertDialogTheme">@style/TvMaterialAlertDialogTheme</item>
 
 		<item name="colorPrimaryVariant">@color/design_dark_default_color_primary_variant</item>
 		<item name="colorSecondary">@color/design_dark_default_color_secondary</item>
@@ -98,7 +98,7 @@
 		<item name="android:gravity">left</item>
 	</style>
 
-	<style name="MyPreferenceTheme" parent="@style/PreferenceThemeOverlayLeanback">
+	<style name="MyPreferenceTheme" parent="@style/PreferenceThemeOverlay">
 		<item name="switchPreferenceCompatStyle">@style/MySwitchPreferenceStyle</item>
 		<item name="switchPreferenceStyle">@style/MySwitchPreferenceStyle</item>
 		<item name="android:switchPreferenceStyle">@style/MySwitchPreferenceStyle</item>
@@ -108,5 +108,21 @@
 		<item name="widgetLayout">@layout/custom_switch</item>
 		<item name="singleLineTitle">false</item>
 		<item name="iconSpaceReserved">false</item>
+	</style>
+
+	<style name="DialogTextButton" parent="@style/TvDialogButton"/>
+
+	<style name="NumberPickerButtonStyle" parent="@style/TvDialogButton">
+		<item name="android:layout_width">70dp</item>
+		<item name="android:minHeight">48dp</item>
+		<item name="android:layout_height">wrap_content</item>
+		<item name="android:minWidth">0dp</item>
+	</style>
+
+	<!-- Same as values/, plus TV button focus styles -->
+	<style name="MyMaterialAlertDialogTheme" parent="@style/TvMaterialAlertDialogTheme">
+		<item name="colorPrimary">?brand_buttonColor</item>
+		<item name="alertDialogStyle">@style/MyAlertDialogStyle</item>
+		<item name="switchStyle">@style/MySwitchStyle</item>
 	</style>
 </resources>

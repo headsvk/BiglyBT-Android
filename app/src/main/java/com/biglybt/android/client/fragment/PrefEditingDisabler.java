@@ -18,15 +18,17 @@ package com.biglybt.android.client.fragment;
 
 import android.content.Context;
 import android.util.Log;
+import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewParent;
 import android.view.animation.*;
 import android.view.animation.Animation.AnimationListener;
 import android.widget.FrameLayout;
 
+import androidx.annotation.NonNull;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentActivity;
 
-import com.biglybt.android.client.AndroidUtilsUI;
 import com.biglybt.android.client.OffThread;
 import com.biglybt.util.Thunk;
 
@@ -48,6 +50,9 @@ public class PrefEditingDisabler
 	private long disablingStart;
 
 	private final Fragment fragment;
+
+	/** What had focus inside the preferences when the overlay took it */
+	private View previousFocus;
 
 	public PrefEditingDisabler(Fragment fragment) {
 		this.fragment = fragment;
@@ -92,7 +97,7 @@ public class PrefEditingDisabler
 
 						@Override
 						public void onAnimationEnd(Animation animation) {
-							topViewGroup.removeView(frameLayout);
+							removeOverlay();
 						}
 
 						@Override
@@ -106,28 +111,50 @@ public class PrefEditingDisabler
 			} else {
 				topViewGroup.setAlpha(1.0f);
 			}
-			topViewGroup.removeView(frameLayout);
+			removeOverlay();
 		});
+	}
+
+	@Thunk
+	void removeOverlay() {
+		FrameLayout overlay = frameLayout;
+		if (topViewGroup == null || overlay == null) {
+			return;
+		}
+		View restore = previousFocus;
+		previousFocus = null;
+		if (overlay.hasFocus() && restore != null && restore.isAttachedToWindow()
+				&& restore.isShown()) {
+			restore.requestFocus();
+		}
+		topViewGroup.removeView(overlay);
+	}
+
+	private static boolean isDescendant(@NonNull ViewGroup ancestor,
+			@NonNull View view) {
+		ViewParent p = view.getParent();
+		while (p != null) {
+			if (p == ancestor) {
+				return true;
+			}
+			p = p.getParent();
+		}
+		return false;
 	}
 
 	public void disableEditing(boolean fade) {
 		if (setAnim != null) {
 			return;
 		}
+		FragmentActivity activity = fragment.getActivity();
 
+		// Only ever cover this fragment's own list. Before the fragment has a
+		// view there is nothing to protect yet; falling back to the activity
+		// could find (and keep a reference to) another fragment's list, e.g.
+		// the one being replaced in a two-pane layout.
 		ViewGroup view = (ViewGroup) fragment.getView();
-		if (view == null) {
-			FragmentActivity activity = fragment.getActivity();
-			if (activity == null) {
-				return;
-			}
-			topViewGroup = activity.findViewById(android.R.id.list_container);
-			if (topViewGroup == null) {
-				topViewGroup = AndroidUtilsUI.getContentView(activity);
-			}
-		} else {
-			topViewGroup = view.findViewById(android.R.id.list_container);
-		}
+		topViewGroup = view == null ? null
+				: view.findViewById(android.R.id.list_container);
 
 		frameLayout = null;
 		if (topViewGroup != null) {
@@ -140,7 +167,16 @@ public class PrefEditingDisabler
 			frameLayout.setFocusable(true);
 			topViewGroup.addView(frameLayout);
 			frameLayout.bringToFront();
-			frameLayout.requestFocus();
+			// Block key input to the preferences only if focus is in them. Taking
+			// focus from elsewhere (e.g. a TV navigation pane) would move the
+			// user's focus every time the settings refresh.
+			View focused = activity == null ? null : activity.getCurrentFocus();
+			if (focused != null && isDescendant(topViewGroup, focused)) {
+				previousFocus = focused;
+				frameLayout.requestFocus();
+			} else {
+				previousFocus = null;
+			}
 
 			if (fade) {
 				setAnim = new AlphaAnimation(1.0f, 0.2f);

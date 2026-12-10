@@ -200,7 +200,7 @@
 
 		<Button
 			android:id="@+id/range_set"
-			style="@style/Widget.MaterialComponents.Button.TextButton.Dialog"
+			style="@style/DialogTextButton"
 			android:layout_width="match_parent"
 			android:layout_height="wrap_content"
 			android:focusable="true"
@@ -210,7 +210,7 @@
 
 		<Button
 			android:id="@+id/range_clear"
-			style="@style/Widget.MaterialComponents.Button.TextButton.Dialog"
+			style="@style/DialogTextButton"
 			android:layout_width="match_parent"
 			android:layout_height="wrap_content"
 			android:focusable="true"
@@ -222,7 +222,7 @@
 
 		<Button
 			android:id="@+id/button_3"
-			style="@style/Widget.MaterialComponents.Button.TextButton.Dialog"
+			style="@style/DialogTextButton"
 			android:layout_width="match_parent"
 			android:layout_height="wrap_content"
 			android:focusable="true"

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+	android:layout_width="match_parent"
+	android:layout_height="wrap_content"
+	android:layout_marginTop="2dp"
+	android:layout_marginBottom="2dp"
+	android:background="@drawable/tv_settings_nav_item_bg"
+	android:ellipsize="end"
+	android:focusable="true"
+	android:gravity="center_vertical"
+	android:maxLines="1"
+	android:minHeight="48dp"
+	android:paddingStart="@dimen/tv_settings_nav_padding"
+	android:paddingEnd="@dimen/tv_settings_nav_padding"
+	android:textAppearance="@style/TextAppearance.MaterialComponents.Subtitle1"
+	android:textColor="@color/tv_settings_nav_item_text"
+	android:textSize="18sp"/>

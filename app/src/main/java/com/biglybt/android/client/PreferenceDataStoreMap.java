@@ -20,6 +20,7 @@ import java.util.*;
 
 import com.biglybt.android.util.MapUtils;
 
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.preference.PreferenceDataStore;
 
@@ -125,6 +126,12 @@ public class PreferenceDataStoreMap
 
 	public boolean getBoolean(String key) {
 		return MapUtils.getMapBoolean(map, key, false);
+	}
+
+	/** Copy of the current values, e.g. to detect edits later */
+	@NonNull
+	public Map<String, Object> snapshot() {
+		return new HashMap<>(map);
 	}
 
 	public int size() {

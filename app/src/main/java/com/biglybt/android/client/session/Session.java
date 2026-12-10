@@ -439,7 +439,22 @@ public class Session
 				BiglyCoreUtils.waitForCore();
 			}
 
-			if (!host.endsWith(".i2p") && !AndroidUtils.isURLAlive(rpcUrl)) {
+			boolean alive = host.endsWith(".i2p") || AndroidUtils.isURLAlive(rpcUrl);
+			if (!alive && isLocalHost && port == RPC.LOCAL_BIGLYBT_PORT
+					&& BiglyCoreUtils.isCoreAllowed()) {
+				// The web UI plugin reports "started" slightly before its listener
+				// accepts connections (seen on first run), so give it a moment
+				// instead of failing on two immediate refusals.
+				for (int i = 0; i < 20 && !alive; i++) {
+					try {
+						Thread.sleep(500);
+					} catch (InterruptedException e) {
+						break;
+					}
+					alive = AndroidUtils.isURLAlive(rpcUrl);
+				}
+			}
+			if (!alive) {
 				TlsTrust.CertificateChangedException certChanged = TlsTrust.takeCertificateChange(
 						host, port);
 				if (certChanged != null) {

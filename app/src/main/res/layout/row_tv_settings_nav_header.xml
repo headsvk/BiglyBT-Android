@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+	android:layout_width="match_parent"
+	android:layout_height="wrap_content"
+	android:focusable="false"
+	android:paddingStart="@dimen/tv_settings_nav_padding"
+	android:paddingTop="20dp"
+	android:paddingEnd="@dimen/tv_settings_nav_padding"
+	android:paddingBottom="6dp"
+	android:textAllCaps="true"
+	android:textAppearance="@style/TextAppearance.MaterialComponents.Overline"
+	android:textColor="@color/tv_accent"
+	android:textSize="13sp"/>

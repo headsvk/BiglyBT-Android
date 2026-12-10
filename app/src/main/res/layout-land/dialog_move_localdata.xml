@@ -108,7 +108,7 @@
 
             <Button
                 android:id="@+id/browse"
-                style="@style/Widget.MaterialComponents.Button.TextButton.Dialog"
+                style="@style/DialogTextButton"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginLeft="0dp"
@@ -126,7 +126,7 @@
 
             <Button
                 android:id="@+id/ok"
-                style="@style/Widget.MaterialComponents.Button.TextButton.Dialog"
+                style="@style/DialogTextButton"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginLeft="0dp"
@@ -138,7 +138,7 @@
 
             <Button
                 android:id="@+id/cancel"
-                style="@style/Widget.MaterialComponents.Button.TextButton.Dialog"
+                style="@style/DialogTextButton"
                 android:layout_marginLeft="0dp"
                 android:layout_marginStart="0dp"
                 android:layout_width="wrap_content"

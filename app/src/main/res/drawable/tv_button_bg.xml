@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Text buttons on TV: solid light fill when focused (Google TV style),
+     transparent otherwise. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+	<item android:state_focused="true">
+		<inset android:insetTop="4dp" android:insetBottom="4dp">
+			<shape>
+				<corners android:radius="8dp"/>
+				<solid android:color="@color/tv_focus_surface"/>
+			</shape>
+		</inset>
+	</item>
+	<item android:state_pressed="true">
+		<inset android:insetTop="4dp" android:insetBottom="4dp">
+			<shape>
+				<corners android:radius="8dp"/>
+				<solid android:color="@color/tv_selected_surface"/>
+			</shape>
+		</inset>
+	</item>
+	<item android:drawable="@android:color/transparent"/>
+</selector>

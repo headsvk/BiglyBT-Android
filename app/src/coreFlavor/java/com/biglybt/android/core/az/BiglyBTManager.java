@@ -468,8 +468,14 @@ public class BiglyBTManager
 		System.setProperty("az.logging.keep.ui.history", "false");
 
 		try {
+			// Written under a temporary name and renamed when complete: the core
+			// applies (and renames) custom/*.config as soon as its config loads,
+			// which can happen on another thread while we are still writing.
+			// A half-written file left the web UI on its default port on first
+			// run.
 			File configFile = new File(biglybtCustomDir, "BiglyBT_Start.config");
-			FileWriter fw = new FileWriter(configFile, false);
+			File tempFile = new File(biglybtCustomDir, "BiglyBT_Start.config.tmp");
+			FileWriter fw = new FileWriter(tempFile, false);
 
 			writeLine(fw, paramToCustom("Send Version Info", false));
 
@@ -543,11 +549,13 @@ public class BiglyBTManager
 
 				// Restore user-set bindings, (false, false, "", if no defaults) 
 				Map<String, Object> mapCurrent = null;
-				File fileBiglyBTConfig = FileUtil.newFile(biglybtCoreConfigRoot,
+				// Plain java.io on purpose: touching FileUtil runs its static init,
+				// which (core 4.x) starts a thread that loads the core config and
+				// applies custom/*.config before we've written it.
+				File fileBiglyBTConfig = new File(biglybtCoreConfigRoot,
 						"biglybt.config");
 				if (fileBiglyBTConfig.exists()) {
-					// Note: this will instantiate AndroidFileHandler
-					FileInputStream fis = FileUtil.newFileInputStream(fileBiglyBTConfig);
+					FileInputStream fis = new FileInputStream(fileBiglyBTConfig);
 					// using static method BDecoder.decode triggers StringInterner 
 					// which triggers SimpleTimer (in a AEThread2) 
 					// which triggers ThreadPool 
@@ -609,6 +617,9 @@ public class BiglyBTManager
 				}
 			}
 			fw.close();
+			if (!tempFile.renameTo(configFile)) {
+				loge("buildCustomFile: rename failed", null);
+			}
 
 			if (CorePrefs.DEBUG_CORE) {
 				// Note: this will instantiate AndroidFileHandler

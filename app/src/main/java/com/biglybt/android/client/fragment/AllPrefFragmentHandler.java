@@ -340,6 +340,63 @@ public class AllPrefFragmentHandler
 
 	}
 
+	public interface SubSectionsListener
+	{
+		/**
+		 * Called off the UI thread. Each entry is { id, name }.
+		 */
+		void subSectionsLoaded(@NonNull List<String[]> subSections);
+	}
+
+	/**
+	 * Fetch the visible sub-sections of a config section, with the same
+	 * banned-section filtering the settings screens apply.
+	 */
+	public static void loadSubSections(@NonNull Session session,
+			@NonNull String sectionID, @NonNull SubSectionsListener l) {
+		session.executeRpc(rpc -> {
+			String[] banned = session.getRemoteProfile().isLocalHost()
+					? bannedLocalSectionIDs : bannedRemoteSectionIDs;
+			Map<String, Object> args = new HashMap<>();
+			args.put("sections", new String[] {
+				sectionID
+			});
+			rpc.simpleRpcCall("config-get", args, new ReplyMapReceivedListener() {
+				@Override
+				public void rpcSuccess(String requestID, Map<?, ?> optionalMap) {
+					Map<String, Object> mapSections = MapUtils.getMapMap(optionalMap,
+							"sections", null);
+					Map<String, Object> mapSection = MapUtils.getMapMap(mapSections,
+							sectionID, null);
+					List<String[]> result = new ArrayList<>();
+					List<Map<String, Object>> subs = MapUtils.getMapList(mapSection,
+							"sub-sections", Collections.emptyList());
+					for (Map<String, Object> sub : subs) {
+						String id = MapUtils.getMapString(sub, "id", "");
+						if (Arrays.binarySearch(banned, id) >= 0) {
+							continue;
+						}
+						result.add(new String[] {
+							id,
+							MapUtils.getMapString(sub, "name", id)
+						});
+					}
+					l.subSectionsLoaded(result);
+				}
+
+				@Override
+				public void rpcError(String requestID, Throwable e) {
+					l.subSectionsLoaded(Collections.emptyList());
+				}
+
+				@Override
+				public void rpcFailure(String requestID, String message) {
+					l.subSectionsLoaded(Collections.emptyList());
+				}
+			});
+		});
+	}
+
 	@Override
 	public void onResume(@NonNull LifecycleOwner owner) {
 		reloadingSection = false;

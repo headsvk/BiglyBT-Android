@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Two-pane TV settings. Margins keep content inside the TV overscan-safe
+     area (48dp horizontal, 27dp vertical). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+	android:layout_width="match_parent"
+	android:layout_height="match_parent"
+	android:background="@color/tv_settings_bg"
+	android:orientation="horizontal"
+	android:paddingStart="48dp"
+	android:paddingTop="27dp"
+	android:paddingEnd="48dp"
+	android:paddingBottom="27dp">
+
+	<LinearLayout
+		android:layout_width="0dp"
+		android:layout_height="match_parent"
+		android:layout_weight="28"
+		android:orientation="vertical">
+
+		<TextView
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:paddingStart="@dimen/tv_settings_nav_padding"
+			android:paddingEnd="@dimen/tv_settings_nav_padding"
+			android:text="@string/settings"
+			android:textAppearance="@style/TextAppearance.MaterialComponents.Headline4"
+			android:textColor="@color/tv_text_primary"/>
+
+		<TextView
+			android:id="@+id/settings_subtitle"
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:layout_marginBottom="12dp"
+			android:ellipsize="end"
+			android:maxLines="1"
+			android:paddingStart="@dimen/tv_settings_nav_padding"
+			android:paddingEnd="@dimen/tv_settings_nav_padding"
+			android:textAppearance="@style/TextAppearance.MaterialComponents.Body2"
+			android:textColor="@color/tv_text_secondary"/>
+
+		<androidx.recyclerview.widget.RecyclerView
+			android:id="@+id/settings_nav"
+			android:layout_width="match_parent"
+			android:layout_height="match_parent"
+			android:clipToPadding="false"
+			android:paddingTop="4dp"
+			android:paddingBottom="4dp"
+			android:scrollbars="none"/>
+	</LinearLayout>
+
+	<LinearLayout
+		android:layout_width="0dp"
+		android:layout_height="match_parent"
+		android:layout_marginStart="24dp"
+		android:layout_weight="72"
+		android:background="@drawable/tv_settings_detail_bg"
+		android:orientation="vertical"
+		android:paddingStart="8dp"
+		android:paddingTop="16dp"
+		android:paddingEnd="8dp">
+
+		<TextView
+			android:id="@+id/settings_detail_title"
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:layout_marginBottom="4dp"
+			android:ellipsize="end"
+			android:maxLines="1"
+			android:paddingStart="16dp"
+			android:paddingEnd="16dp"
+			android:textAppearance="@style/TextAppearance.MaterialComponents.Headline5"
+			android:textColor="@color/tv_text_primary"/>
+
+		<FrameLayout
+			android:id="@+id/settings_detail_container"
+			android:layout_width="match_parent"
+			android:layout_height="match_parent"/>
+	</LinearLayout>
+</LinearLayout>

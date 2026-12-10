@@ -838,8 +838,8 @@
 		<activity
 			android:name=".activity.SettingsActivity"/>
 		<activity
-			android:name=".activity.SettingsActivityLB"
-			android:theme="@style/ThemeLeanbackSettings"/>
+			android:name=".activity.SettingsActivityTV"
+			android:theme="@style/ThemeTvSettings"/>
 
 		<activity android:name=".activity.DirectoryChooserActivity" />
 

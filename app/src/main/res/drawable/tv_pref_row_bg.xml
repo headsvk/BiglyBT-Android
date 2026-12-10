@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Background of preference rows on TV (via selectableItemBackground). Text
+     is not inverted on focus, so focus uses a lighter fill plus an outline. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android"
+	android:exitFadeDuration="@android:integer/config_shortAnimTime">
+	<item android:state_focused="true">
+		<inset android:insetLeft="4dp" android:insetRight="4dp"
+			android:insetTop="2dp" android:insetBottom="2dp">
+			<shape>
+				<corners android:radius="12dp"/>
+				<solid android:color="@color/tv_pref_focus_fill"/>
+				<stroke android:width="3dp" android:color="@color/tv_focus_surface"/>
+			</shape>
+		</inset>
+	</item>
+	<item android:state_pressed="true">
+		<inset android:insetLeft="4dp" android:insetRight="4dp"
+			android:insetTop="2dp" android:insetBottom="2dp">
+			<shape>
+				<corners android:radius="12dp"/>
+				<solid android:color="@color/tv_pref_focus_fill"/>
+			</shape>
+		</inset>
+	</item>
+	<item android:drawable="@android:color/transparent"/>
+</selector>

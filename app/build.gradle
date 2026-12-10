@@ -152,8 +152,6 @@ dependencies {
     implementation libs.material
     // https://mvnrepository.com/artifact/androidx.preference/preference?repo=google
     implementation libs.androidx.preference
-    // https://mvnrepository.com/artifact/androidx.leanback/leanback-preference?repo=google
-    implementation libs.androidx.leanback.preference
     // https://mvnrepository.com/artifact/androidx.constraintlayout/constraintlayout
     // https://developer.android.com/jetpack/androidx/releases/constraintlayout
     // https://github.com/androidx/constraintlayout

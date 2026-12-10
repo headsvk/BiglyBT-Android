@@ -492,6 +492,7 @@
 	<string name="prefcat_interface">Interface</string>
 	<string name="prefcat_network">Network</string>
 	<string name="prefcat_advanced">Advanced</string>
+	<string name="pref_disabled_hint">Not available with the current settings</string>
 	<string name="preftitle_max_dl_speed">Max Download Speed</string>
 	<string name="preftitle_max_ul_speed">Max Upload Speed</string>
 	<string name="preftitle_refresh_interval">Refresh Interval</string>

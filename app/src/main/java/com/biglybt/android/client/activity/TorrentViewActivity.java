@@ -397,9 +397,8 @@ public class TorrentViewActivity
 			return true;
 		} else if (itemId == R.id.action_settings) {
 			Intent intent = new Intent(Intent.ACTION_VIEW, null, this,
-					AndroidUtils.isTV(this)
-							&& Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP
-									? SettingsActivityLB.class : SettingsActivity.class);
+					AndroidUtils.isTV(this) ? SettingsActivityTV.class
+							: SettingsActivity.class);
 			intent.setFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION);
 			intent.putExtra(SessionManager.BUNDLE_KEY, getRemoteProfileID());
 			startActivity(intent);

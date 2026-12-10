@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<color name="tv_settings_bg">#FF121417</color>
+	<color name="tv_settings_detail_bg">#FF1C1F24</color>
+	<color name="tv_text_primary">#FFF1F3F4</color>
+	<color name="tv_text_secondary">#B3F1F3F4</color>
+	<color name="tv_accent">#FF8AB4F8</color>
+	<color name="tv_focus_surface">#FFF1F3F4</color>
+	<color name="tv_on_focus_surface">#FF1F1F1F</color>
+	<color name="tv_selected_surface">#33F1F3F4</color>
+	<color name="tv_pref_focus_fill">#26F1F3F4</color>
+
+	<dimen name="tv_settings_nav_padding">20dp</dimen>
+	<dimen name="tv_settings_nav_indent">40dp</dimen>
+</resources>

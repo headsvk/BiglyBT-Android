@@ -16,6 +16,7 @@
 
 package com.biglybt.android.client.fragment;
 
+import java.util.Map;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
 import android.os.RemoteException;
@@ -107,6 +108,9 @@ public class PrefFragmentHandlerCore
 	private static final String KEY_PREFSUMMARY_APPLIED_AFTER_CLOSING_PROXY = "prefsummary_applied_after_closing_proxy";
 
 	private static final String KEY_PREFSUMMARY_APPLIED_AFTER_CLOSING_RA = "prefsummary_applied_after_closing_ra";
+
+	/** Data store values when the screen was last resumed */
+	private Map<String, Object> dsAtResume;
 
 	private static final String KEY_RACCESS_SHOWQR = "action_remote_access_qr";
 
@@ -784,19 +788,43 @@ public class PrefFragmentHandlerCore
 		if (key == null) {
 			return;
 		}
-		OffThread.runOffUIThread(() -> {
-			switch (key) {
-				case KEY_PROXY_SCREEN:
-					saveProxyPrefs();
-					break;
-				case KEY_RACCESS_SCREEN:
-					saveRemoteAccessPrefs();
-					break;
-				case KEY_CONN_ENCRYPT_SCREEN:
-					saveEncryptionPrefs();
-					break;
-			}
-		});
+		// Only apply a screen's values if the user changed one. Applying proxy
+		// settings restarts the core, and on TV the screen closes whenever focus
+		// moves on to another category.
+		boolean edited;
+		switch (key) {
+			case KEY_PROXY_SCREEN:
+				edited = editedSinceResume(KEY_PROXY_ENABLED_TRACKER,
+						KEY_PROXY_ENABLED_PEER, KEY_PROXY_TYPE, KEY_PROXY_HOST,
+						KEY_PROXY_PORT, KEY_PROXY_USER, KEY_PROXY_PW);
+				break;
+			case KEY_RACCESS_SCREEN:
+				edited = editedSinceResume(KEY_ALLOW_LAN_ACCESS, KEY_RACCESS_REQPW,
+						KEY_RACCESS_USER, KEY_RACCESS_PW);
+				break;
+			case KEY_CONN_ENCRYPT_SCREEN:
+				edited = editedSinceResume(KEY_CONN_ENCRYPT_REQ,
+						KEY_CONN_ENCRYPT_MIN_LEVEL, KEY_CONN_ENCRYPT_FB_INCOMING,
+						KEY_CONN_ENCRYPT_FB_OUTGOING, KEY_CONN_ENCRYPT_USE_CRYPTOPORT);
+				break;
+			default:
+				edited = false;
+		}
+		if (edited) {
+			OffThread.runOffUIThread(() -> {
+				switch (key) {
+					case KEY_PROXY_SCREEN:
+						saveProxyPrefs();
+						break;
+					case KEY_RACCESS_SCREEN:
+						saveRemoteAccessPrefs();
+						break;
+					case KEY_CONN_ENCRYPT_SCREEN:
+						saveEncryptionPrefs();
+						break;
+				}
+			});
+		}
 
 		super.onPreferenceScreenClosed(preferenceScreen);
 	}
@@ -852,8 +880,10 @@ public class PrefFragmentHandlerCore
 					CoreParamKeys.BPARAM_PROXY_ENABLE_SOCKS, enableSOCKS);
 			changed |= coreInterface.setParamString(CoreParamKeys.SPARAM_PROXY_HOST,
 					ds.getString(KEY_PROXY_HOST));
+			// Core's default is "", not "0"
+			int proxyPort = ds.getInt(KEY_PROXY_PORT, 0);
 			changed |= coreInterface.setParamString(CoreParamKeys.SPARAM_PROXY_PORT,
-					Integer.toString(ds.getInt(KEY_PROXY_PORT, 0)));
+					proxyPort > 0 ? Integer.toString(proxyPort) : "");
 			String proxyUser = ds.getString(KEY_PROXY_USER);
 			changed |= coreInterface.setParamString(CoreParamKeys.SPARAM_PROXY_USER,
 					TextUtils.isEmpty(proxyUser) ? PROXY_USER_NONE : proxyUser);
@@ -995,5 +1025,24 @@ public class PrefFragmentHandlerCore
 		super.onResume();
 		CorePrefs corePrefs = CorePrefs.getInstance();
 		corePrefs.addChangedListener(this, false);
+		dsAtResume = ds == null ? null : ds.snapshot();
+	}
+
+	private boolean editedSinceResume(String... keys) {
+		if (ds == null) {
+			return false;
+		}
+		if (dsAtResume == null) {
+			return true;
+		}
+		Map<String, Object> now = ds.snapshot();
+		for (String key : keys) {
+			Object before = dsAtResume.get(key);
+			Object after = now.get(key);
+			if (before == null ? after != null : !before.equals(after)) {
+				return true;
+			}
+		}
+		return false;
 	}
 }
