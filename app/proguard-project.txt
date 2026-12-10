@@ -172,3 +172,9 @@
 -assumenosideeffects class * {
     @com.biglybt.util.AssumeNoSideEffects <init>(...);
 }
+
+# dnsjava 3: optional JNA (Windows resolver) and lombok annotations
+-dontwarn com.sun.jna.**
+-dontwarn lombok.**
+-dontwarn org.xbill.DNS.config.IPHlpAPI**
+-dontwarn javax.naming.**

@@ -131,8 +131,10 @@ dependencies {
     compileOnly libs.jetbrains.annotations
 
     // https://mvnrepository.com/artifact/dnsjava/dnsjava
-    // 3.x required slf4j, and I haven't researched how many more methods/bloat that adds
+    // 3.x logs through slf4j; slf4j-nop discards it (and silences the
+    // "no binding" warning)
     coreFlavorImplementation libs.dnsjava
+    coreFlavorImplementation libs.slf4j.nop
 
     // For Tips $
     // https://developer.android.com/google/play/billing/release-notes

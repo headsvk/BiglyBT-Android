@@ -1289,7 +1289,7 @@ public class AllPrefFragmentHandler
 
 	/**
 	 * Since EditTextPreference on Leanback
-	 * ({@link androidx.leanback.preference.LeanbackEditTextPreferenceDialogFragmentCompat} v1.1.0)
+	 * (leanback-preference's LeanbackEditTextPreferenceDialogFragmentCompat, v1.1.0)
 	 * doesn't trigger {@link OnPreferenceChangeListener}, we use our own
 	 * popup text dialog for it, and a standard EditTextPreference for everyone
 	 * else.

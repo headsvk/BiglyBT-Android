@@ -448,6 +448,10 @@ public class BiglyBTManager
 		System.setProperty("az.factory.platformmanager.impl",
 				PlatformManagerImpl.class.getName());
 		System.setProperty("az.factory.dnsutils.impl", DNSProvider.class.getName());
+		// dnsjava 3 reads the system DNS servers through ConnectivityManager on
+		// Android 8+; without a context it falls back to localhost.
+		org.xbill.DNS.config.AndroidResolverConfigProvider.setContext(
+				BiglyBTApp.getContext());
 		System.setProperty("az.factory.internat.bundle",
 				"com.biglybt.ui.android.internat.MessagesBundle");
 		System.setProperty("com.biglybt.ui.swt.core.pairing.PMSWTImpl",
