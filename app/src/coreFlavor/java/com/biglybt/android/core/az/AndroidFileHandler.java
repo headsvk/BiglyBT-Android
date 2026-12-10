@@ -28,6 +28,7 @@ import android.util.Log;
 
 import androidx.annotation.Keep;
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.annotation.RequiresApi;
 import androidx.documentfile.provider.DocumentFile;
 
@@ -266,6 +267,24 @@ public class AndroidFileHandler
 			return super.newFile(parent, subDirs);
 		}
 
+		// The core sometimes builds a path as uri + "/" + child (e.g.
+		// StringInterner.FileKey.toString()). Turn the extra segments into
+		// subDirs so they resolve as documents instead of a broken URI.
+		String[] split = splitContentPath(parent);
+		if (split != null) {
+			parent = split[0];
+			String[] children = Arrays.copyOfRange(split, 1, split.length);
+			if (subDirs == null || subDirs.length == 0) {
+				subDirs = children;
+			} else {
+				String[] all = new String[children.length + subDirs.length];
+				System.arraycopy(children, 0, all, 0, children.length);
+				System.arraycopy(subDirs, 0, all, children.length, subDirs.length);
+				subDirs = all;
+			}
+			fixupFileName(subDirs);
+		}
+
 		AndroidFile file;
 		synchronized (cache) {
 			file = getCache(parent);
@@ -281,6 +300,53 @@ public class AndroidFileHandler
 		}
 
 		return newFile(file, subDirs);
+	}
+
+	/**
+	 * Splits a content URI with raw path segments appended after its document
+	 * part, like <code>content://auth/tree/ID%3ADownloads/sub/file.iso</code>,
+	 * into the URI and the appended names. Document ids are percent-encoded, so
+	 * a raw '/' after them is always an appended segment.
+	 *
+	 * @return {uri, name, name...}, or null if nothing is appended or the URI
+	 *         isn't a tree/document URI
+	 */
+	@Nullable
+	static String[] splitContentPath(@NonNull String path) {
+		int schemeEnd = path.indexOf("://");
+		if (schemeEnd < 0) {
+			return null;
+		}
+		int authorityEnd = path.indexOf('/', schemeEnd + 3);
+		if (authorityEnd < 0) {
+			return null;
+		}
+		String[] segments = path.substring(authorityEnd + 1).split("/", -1);
+		int baseCount;
+		if (segments.length >= 2 && "tree".equals(segments[0])) {
+			baseCount = segments.length >= 4 && "document".equals(segments[2]) ? 4
+					: 2;
+		} else if (segments.length >= 2 && "document".equals(segments[0])) {
+			baseCount = 2;
+		} else {
+			return null;
+		}
+		if (segments.length <= baseCount) {
+			return null;
+		}
+		List<String> out = new ArrayList<>();
+		StringBuilder base = new StringBuilder(path.substring(0, authorityEnd));
+		for (int i = 0; i < baseCount; i++) {
+			base.append('/').append(segments[i]);
+		}
+		out.add(base.toString());
+		for (int i = baseCount; i < segments.length; i++) {
+			if (!segments[i].isEmpty()) {
+				// raw names: the core appends plain file names, not encoded ones
+				out.add(segments[i]);
+			}
+		}
+		return out.size() > 1 ? out.toArray(new String[0]) : null;
 	}
 
 	private static void fixupFileName(String[] subDirs) {
