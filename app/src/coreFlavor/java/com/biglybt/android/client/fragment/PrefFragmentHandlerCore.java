@@ -114,6 +114,8 @@ public class PrefFragmentHandlerCore
 
 	private static final String KEY_RACCESS_SHOWQR = "action_remote_access_qr";
 
+	private static final String KEY_ADB_CONTROL = "core_adb_control";
+
 	private static final String TAG = "PrefFragHandlerCore";
 
 	private String localIpAddress;
@@ -130,6 +132,15 @@ public class PrefFragmentHandlerCore
 			return false;
 		}
 		switch (key) {
+
+			case KEY_ADB_CONTROL: {
+				// applies right away, not on closing the screen
+				boolean on = ((TwoStatePreference) preference).isChecked();
+				ds.putBoolean(KEY_ADB_CONTROL, on);
+				OffThread.runOffUIThread(() -> BiglyBTApp.getAppPreferences().getPreferences().put(
+						CorePrefs.PREF_CORE_ADB_CONTROL, on));
+				return true;
+			}
 
 			case KEY_ALLOW_MOBILE_DATA: {
 				OffThread.runOffUIThread(() -> {
@@ -664,6 +675,12 @@ public class PrefFragmentHandlerCore
 			prefPW.setEnabled(reqPW && allowLANAccess);
 		}
 
+		TwoStatePreference prefAdbControl = (TwoStatePreference) findPreference(
+				KEY_ADB_CONTROL);
+		if (prefAdbControl != null) {
+			prefAdbControl.setChecked(ds.getBoolean(KEY_ADB_CONTROL));
+		}
+
 		final Preference prefShowQR = findPreference(KEY_RACCESS_SHOWQR);
 		if (prefShowQR != null) {
 			prefShowQR.setEnabled(allowLANAccess);
@@ -1018,6 +1035,9 @@ public class PrefFragmentHandlerCore
 			ds.putBoolean(KEY_AUTO_START, corePrefs.getPrefAutoStart());
 			ds.putBoolean(KEY_DISABLE_SLEEP, corePrefs.getPrefDisableSleep());
 		}
+		ds.putBoolean(KEY_ADB_CONTROL,
+				BiglyBTApp.getAppPreferences().getPreferences().getBoolean(
+						CorePrefs.PREF_CORE_ADB_CONTROL, false));
 	}
 
 	@Override

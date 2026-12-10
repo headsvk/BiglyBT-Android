@@ -15,6 +15,7 @@ import android.util.Log;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import org.junit.After;
+import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -52,6 +53,13 @@ public class VpnKillSwitchTest
 
 	private ServiceConnection vpnConn;
 
+	private boolean adbControlWas;
+
+	@Before
+	public void setUp() {
+		adbControlWas = setAdbControl(true);
+	}
+
 	@Test
 	public void enforceBindIp_noTrafficAfterVpnDrops() throws Exception {
 		long leaked = runScenario(true);
@@ -84,11 +92,9 @@ public class VpnKillSwitchTest
 		String tun = vpnUp();
 		startCoreService();
 		waitForCoreUp(uid);
-		try (CoreBinding b = bindCore()) {
-			b.core.setParamString("Bind IP", tun);
-			b.core.setParamBool("Enforce Bind IP", true);
-			b.core.setParamBool("Check Bind IP On Start", true);
-		}
+		adbConfigSet("Bind IP", tun);
+		adbConfigSet("Enforce Bind IP", "true");
+		adbConfigSet("Check Bind IP On Start", "true");
 		stopCoreService();
 		vpnDown();
 		waitFor("tun interface to disappear", 30_000, () -> tunName() == null);
@@ -160,6 +166,7 @@ public class VpnKillSwitchTest
 	public void tearDown() {
 		vpnDown();
 		stopCoreService();
+		setAdbControl(adbControlWas);
 	}
 
 	private long runScenario(boolean enforce) throws Exception {
@@ -173,25 +180,21 @@ public class VpnKillSwitchTest
 		String tun = vpnUp();
 		Log.i(TAG, "VPN up on " + tun + "; enforce=" + enforce);
 
-		// Configure like a user would in Full Settings > Connection
+		// Configure the settings a user sets in Full Settings > Connection,
+		// through the adb control channel (also tests that channel)
 		startCoreService();
 		waitForCoreUp(uid);
-		try (CoreBinding b = bindCore()) {
-			b.core.setParamString("Bind IP", tun);
-			b.core.setParamBool("Enforce Bind IP", enforce);
-			b.core.setParamBool("Check Bind IP On Start", true);
-		}
+		adbConfigSet("Bind IP", tun);
+		adbConfigSet("Enforce Bind IP", String.valueOf(enforce));
+		adbConfigSet("Check Bind IP On Start", "true");
 		// ... and restart, as after a reboot: the app rewrites the bind
 		// settings at every core start and must keep the user's values
 		stopCoreService();
 		startCoreService();
 		waitForCoreUp(uid);
-		try (CoreBinding b = bindCore()) {
-			assertEquals("Bind IP after restart", tun,
-					b.core.getParamString("Bind IP"));
-			assertEquals("Enforce Bind IP after restart", enforce,
-					b.core.getParamBool("Enforce Bind IP"));
-		}
+		assertEquals("Bind IP after restart", tun, adbConfigGet("Bind IP"));
+		assertEquals("Enforce Bind IP after restart", enforce ? "1" : "0",
+				adbConfigGet("Enforce Bind IP"));
 
 		String tunHex = procHex(KillSwitchTestVpnService.TUN_IPV4);
 		waitFor("BiglyBT sockets bound to the tun address", 180_000,

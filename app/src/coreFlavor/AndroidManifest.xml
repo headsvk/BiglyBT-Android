@@ -57,6 +57,14 @@
 				android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
 				android:value="BitTorrent client: user-initiated peer-to-peer downloads and seeding that run continuously, often for many hours, until the user stops them."/>
 		</service>
+		<!-- adb-only config access for testing; off by default, checks the
+		caller's uid itself (see AdbControlProvider) -->
+		<provider
+			android:name="com.biglybt.android.core.az.AdbControlProvider"
+			android:authorities="${applicationId}.adbcontrol"
+			android:exported="true"
+			android:process=":core_service"
+			tools:ignore="ExportedContentProvider" />
 	</application>
 
 </manifest>

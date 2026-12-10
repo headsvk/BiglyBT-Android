@@ -12,17 +12,25 @@ import android.os.SystemClock;
 import androidx.core.content.ContextCompat;
 import androidx.test.platform.app.InstrumentationRegistry;
 
+import com.biglybt.android.client.BiglyBTApp;
+import com.biglybt.android.client.CorePrefs;
 import com.biglybt.android.client.IBiglyCoreInterface;
 
 import java.io.ByteArrayOutputStream;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.TimeUnit;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import net.grandcentrix.tray.TrayPreferences;
 
 /**
  * Starting, configuring and inspecting the BiglyBT core service from an
@@ -40,6 +48,79 @@ final class CoreTestUtils
 
 	static Instrumentation instr() {
 		return InstrumentationRegistry.getInstrumentation();
+	}
+
+	/**
+	 * Runs a script with sh as the shell user and returns its output. Unlike
+	 * {@link #shell(String)}, quoting works (executeShellCommand splits on
+	 * spaces).
+	 */
+	static String shellScript(String script) {
+		ParcelFileDescriptor[] pfds = instr().getUiAutomation().executeShellCommandRw(
+				"sh");
+		try (OutputStream in = new ParcelFileDescriptor.AutoCloseOutputStream(
+				pfds[1])) {
+			in.write((script + "\nexit\n").getBytes(StandardCharsets.UTF_8));
+		} catch (IOException e) {
+			throw new RuntimeException(e);
+		}
+		try (InputStream out = new ParcelFileDescriptor.AutoCloseInputStream(
+				pfds[0])) {
+			ByteArrayOutputStream buf = new ByteArrayOutputStream();
+			byte[] b = new byte[8192];
+			int n;
+			while ((n = out.read(b)) >= 0) {
+				buf.write(b, 0, n);
+			}
+			return buf.toString("UTF-8");
+		} catch (IOException e) {
+			throw new RuntimeException(e);
+		}
+	}
+
+	/**
+	 * Turns BiglyBT's adb control channel (AdbControlProvider) on or off.
+	 * This test runs in BiglyBT's own process, so it can set the pref
+	 * directly.
+	 *
+	 * @return the previous value
+	 */
+	static boolean setAdbControl(boolean on) {
+		TrayPreferences prefs = BiglyBTApp.getAppPreferences().getPreferences();
+		boolean was = prefs.getBoolean(CorePrefs.PREF_CORE_ADB_CONTROL, false);
+		prefs.put(CorePrefs.PREF_CORE_ADB_CONTROL, on);
+		return was;
+	}
+
+	/**
+	 * Calls the adb control channel the way a developer would, with
+	 * "adb shell content call" (as the shell user).
+	 *
+	 * @return the result line, e.g. "Result: Bundle[{ok=true, ..., value=tun0, ...}]"
+	 */
+	static String adbConfig(String method, String key, String value) {
+		String cmd = "content call --uri content://" + APP_PKG + ".adbcontrol"
+				+ " --method " + method + " --arg '" + key + "'"
+				+ (value == null ? "" : " --extra 'value:s:" + value + "'");
+		String out = shellScript(cmd).trim();
+		if (!out.contains("ok=true")) {
+			throw new AssertionError("adb control " + method + " " + key + ": " + out);
+		}
+		return out;
+	}
+
+	static void adbConfigSet(String key, String value) {
+		adbConfig("set", key, value);
+	}
+
+	/** The key's value as text (booleans are 0/1) */
+	static String adbConfigGet(String key) {
+		Matcher m = Pattern.compile("[{ ]value=([^,}]*)").matcher(
+				adbConfig("get", key, null));
+		if (!m.find()) {
+			throw new AssertionError("no value for " + key);
+		}
+		return m.group(1);
 	}
 
 	/** Runs a command as the shell user and returns its output. */

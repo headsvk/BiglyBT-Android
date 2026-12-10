@@ -276,6 +276,14 @@
 				android:key="action_remote_access_qr"
 				android:title="@string/action_remote_access_qr"/>
 
+			<com.biglybt.android.widget.SwitchPreference
+				android:layout_width="wrap_content"
+				android:layout_height="wrap_content"
+				android:key="core_adb_control"
+				android:title="@string/preftitle_core_adb_control"
+				android:summary="@string/prefsummary_core_adb_control"
+				/>
+
 		</PreferenceScreen>
 
 	</PreferenceCategory>

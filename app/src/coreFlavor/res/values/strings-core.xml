@@ -38,6 +38,8 @@
 	<string name="preftitle_core_remote_access_reqpw">Password Protected</string>
 	<string name="preftitle_core_remote_access_user" translatable="false">@string/title_username</string>
 	<string name="preftitle_core_remote_access_password" translatable="false">@string/title_password</string>
+	<string name="preftitle_core_adb_control">ADB control</string>
+	<string name="prefsummary_core_adb_control">Lets adb read and change settings, for testing. Only computers you allowed for debugging can use it.</string>
 	<string name="ps_core_remote_access">Remote Access</string>
 	<string name="core_remote_access_summary_disabled">Remote access is disabled</string>
 	<string name="core_remote_access_summary_enabled">Remote access enabled at %1$s</string>

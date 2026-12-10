@@ -68,6 +68,9 @@ public class CorePrefs
 
 	public static final String PREF_CORE_RACCESS_PW = "core_raccess_pw";
 
+	/** AdbControlProvider on/off, default off */
+	public static final String PREF_CORE_ADB_CONTROL = "core_adb_control";
+
 	@Thunk
 	static final String TAG = "BiglyBTCorePrefs";
 
