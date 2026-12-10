@@ -14,80 +14,82 @@
  * Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
  */
 
-package com.biglybt.android.client.rpc;
+package com.biglybt.android.client.rpc
 
-import java.util.Locale;
+import java.util.Locale
 
 /**
  * Trust-on-first-use decision for HTTPS connections to a remote client.
- * <p>
+ *
  * A certificate that chains to a system CA and matches the hostname is always
  * accepted. Anything else (typically a self-signed certificate on the remote
  * BiglyBT/Vuze web UI) is pinned by its SHA-256 fingerprint the first time it
  * is seen for a host:port, and must match that pin afterwards.
- * <p>
- * Pure Java so it can be unit tested on the JVM.
+ *
+ * Plain Kotlin (no Android) so it can be unit tested on the JVM.
  */
-public final class TlsTrustPolicy
-{
-	public enum Result {
+object TlsTrustPolicy {
+	enum class Result {
 		/** Valid CA chain and hostname */
 		CA_TRUSTED,
+
 		/** No pin yet: certificate pinned now and accepted */
 		PIN_STORED,
+
 		/** Certificate matches the stored pin */
 		PIN_MATCHED,
+
 		/** Certificate differs from the stored pin: reject */
 		PIN_MISMATCH
 	}
 
-	public interface PinStore
-	{
+	interface PinStore {
 		/** @return the pinned fingerprint for hostPort, or null */
-		String get(String hostPort);
+		fun get(hostPort: String): String?
 
-		void put(String hostPort, String fingerprint);
+		fun put(hostPort: String, fingerprint: String)
 	}
 
-	private TlsTrustPolicy() {
-	}
-
-	public static Result decide(boolean caTrustedAndHostnameMatches,
-			String hostPort, String leafFingerprint, PinStore store) {
+	@JvmStatic
+	fun decide(caTrustedAndHostnameMatches: Boolean, hostPort: String,
+		leafFingerprint: String?, store: PinStore): Result {
 		if (caTrustedAndHostnameMatches) {
-			return Result.CA_TRUSTED;
+			return Result.CA_TRUSTED
 		}
 		if (leafFingerprint == null || leafFingerprint.isEmpty()) {
-			return Result.PIN_MISMATCH;
+			return Result.PIN_MISMATCH
 		}
-		synchronized (store) {
-			String pinned = store.get(hostPort);
+		synchronized(store) {
+			val pinned = store.get(hostPort)
 			if (pinned == null) {
-				store.put(hostPort, leafFingerprint);
-				return Result.PIN_STORED;
+				store.put(hostPort, leafFingerprint)
+				return Result.PIN_STORED
 			}
-			return pinned.equalsIgnoreCase(leafFingerprint) ? Result.PIN_MATCHED
-					: Result.PIN_MISMATCH;
+			return if (pinned.equals(leafFingerprint, ignoreCase = true)) Result.PIN_MATCHED
+			else Result.PIN_MISMATCH
 		}
 	}
 
-	public static boolean isAccepted(Result result) {
-		return result != Result.PIN_MISMATCH;
+	@JvmStatic
+	fun isAccepted(result: Result): Boolean {
+		return result != Result.PIN_MISMATCH
 	}
 
-	public static String hostPort(String host, int port) {
-		return host.toLowerCase(Locale.ROOT) + ":" + port;
+	@JvmStatic
+	fun hostPort(host: String, port: Int): String {
+		return host.lowercase(Locale.ROOT) + ":" + port
 	}
 
 	/** Uppercase hex with ':' separators, as browsers show fingerprints */
-	public static String formatFingerprint(byte[] digest) {
-		StringBuilder sb = new StringBuilder(digest.length * 3);
-		for (int i = 0; i < digest.length; i++) {
+	@JvmStatic
+	fun formatFingerprint(digest: ByteArray): String {
+		val sb = StringBuilder(digest.size * 3)
+		for (i in digest.indices) {
 			if (i > 0) {
-				sb.append(':');
+				sb.append(':')
 			}
-			sb.append(String.format(Locale.ROOT, "%02X", digest[i] & 0xff));
+			sb.append(String.format(Locale.ROOT, "%02X", digest[i].toInt() and 0xff))
 		}
-		return sb.toString();
+		return sb.toString()
 	}
 }

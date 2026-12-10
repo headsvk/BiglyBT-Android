@@ -18,6 +18,10 @@ import java.io.IOException;
  * {@link #ACTION_TEST_BIND}) and goes away, taking the tun interface with
  * it, when the test unbinds. Binding avoids the background-start limits on
  * starting a service.
+ * <p/>
+ * Stays Java: it runs in the test APK's own process, not in BiglyBT's,
+ * and the test APK doesn't bundle the Kotlin runtime (AGP leaves out what
+ * the app under test already has), so a Kotlin class fails to load here.
  */
 public class KillSwitchTestVpnService
 	extends VpnService

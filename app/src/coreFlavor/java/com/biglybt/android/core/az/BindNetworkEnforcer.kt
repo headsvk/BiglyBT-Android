@@ -14,105 +14,88 @@
  * Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
  */
 
-package com.biglybt.android.core.az;
+package com.biglybt.android.core.az
 
-import android.content.Context;
-import android.net.ConnectivityManager;
-import android.net.LinkProperties;
-import android.net.Network;
-import android.net.NetworkCapabilities;
-import android.net.NetworkRequest;
-import android.util.Log;
-
-import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
-
-import com.biglybt.android.util.BindNetworks;
-
-import java.util.HashMap;
-import java.util.Map;
+import android.content.Context
+import android.net.ConnectivityManager
+import android.net.LinkProperties
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.NetworkRequest
+import android.util.Log
+import com.biglybt.android.util.BindNetworks
 
 /**
  * OS-level backing for "Enforce Bind IP" in the core's process.
- * <p/>
+ *
  * The core binds its own sockets to the "Bind IP" interface, but some traffic
  * doesn't go through those sockets: DNS lookups done by the system resolver
  * (InetAddress), and any library socket that doesn't bind. Measured by
  * VpnKillSwitchTest: with the bind interface (a VPN) gone, those lookups went
  * out over the normal network.
- * <p/>
+ *
  * While "Enforce Bind IP" is on, this binds the whole process to the Android
  * network that has the "Bind IP" interface (or address), so all of the
  * process' traffic, DNS included, can only use that network. When that network
  * goes away the process stays bound to it, so traffic fails instead of falling
  * back to another network, until it comes back. Loopback still works.
  */
-public final class BindNetworkEnforcer
-{
-	private static final String TAG = "BindNetEnforcer";
+@Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
+class BindNetworkEnforcer(context: Context) {
+	private val cm: ConnectivityManager = context.getSystemService(
+		Context.CONNECTIVITY_SERVICE) as ConnectivityManager
 
-	@NonNull
-	private final ConnectivityManager cm;
-
-	private final Map<Network, LinkProperties> networks = new HashMap<>();
+	private val networks = HashMap<Network, LinkProperties>()
 
 	/** Bind IP entries while enforcing, null when not enforcing */
-	@Nullable
-	private String[] bindTokens;
+	private var bindTokens: Array<String>? = null
 
 	/** Network the process is bound to (possibly lost), or null */
-	@Nullable
-	private Network bound;
+	private var bound: Network? = null
 
 	/** Logged that the bind network isn't up (until it is) */
-	private boolean warnedNotUp;
+	private var warnedNotUp = false
 
-	private boolean started;
-
-	public BindNetworkEnforcer(@NonNull Context context) {
-		cm = (ConnectivityManager) context.getSystemService(
-				Context.CONNECTIVITY_SERVICE);
-	}
+	private var started = false
 
 	/**
 	 * @param enforce "Enforce Bind IP"
 	 * @param bindIP "Bind IP": interface names and/or addresses, separated by
 	 *          ';' (or ',' / whitespace)
 	 */
-	public synchronized void update(boolean enforce, @Nullable String bindIP) {
-		String[] tokens = enforce ? BindNetworks.parse(bindIP) : null;
-		bindTokens = tokens;
+	@Synchronized
+	fun update(enforce: Boolean, bindIP: String?) {
+		val tokens = if (enforce) BindNetworks.parse(bindIP) else null
+		bindTokens = tokens
 		if (tokens != null && !started) {
-			start();
+			start()
 		}
-		reevaluate();
+		reevaluate()
 	}
 
-	private void start() {
-		started = true;
+	private fun start() {
+		started = true
 		// The default request excludes VPNs (NOT_VPN); the bind interface is
 		// usually one
-		NetworkRequest request = new NetworkRequest.Builder().removeCapability(
-				NetworkCapabilities.NET_CAPABILITY_NOT_VPN).build();
+		val request = NetworkRequest.Builder().removeCapability(
+			NetworkCapabilities.NET_CAPABILITY_NOT_VPN).build()
 		cm.registerNetworkCallback(request,
-				new ConnectivityManager.NetworkCallback() {
-					@Override
-					public void onLinkPropertiesChanged(@NonNull Network network,
-							@NonNull LinkProperties lp) {
-						synchronized (BindNetworkEnforcer.this) {
-							networks.put(network, lp);
-							reevaluate();
-						}
+			object : ConnectivityManager.NetworkCallback() {
+				override fun onLinkPropertiesChanged(network: Network,
+					lp: LinkProperties) {
+					synchronized(this@BindNetworkEnforcer) {
+						networks[network] = lp
+						reevaluate()
 					}
+				}
 
-					@Override
-					public void onLost(@NonNull Network network) {
-						synchronized (BindNetworkEnforcer.this) {
-							networks.remove(network);
-							reevaluate();
-						}
+				override fun onLost(network: Network) {
+					synchronized(this@BindNetworkEnforcer) {
+						networks.remove(network)
+						reevaluate()
 					}
-				});
+				}
+			})
 	}
 
 	/**
@@ -126,74 +109,73 @@ public final class BindNetworkEnforcer
 	 * @param waiting called with the Bind IP when waiting starts, and with null
 	 *          when it ends
 	 */
-	public synchronized void awaitBindNetwork(
-			@NonNull WaitListener waiting) throws InterruptedException {
-		boolean waited = false;
+	@Synchronized
+	@Throws(InterruptedException::class)
+	fun awaitBindNetwork(waiting: WaitListener) {
+		var waited = false
 		try {
 			while (mustWait()) {
 				if (!waited) {
-					waited = true;
-					String what = String.join(";", bindTokens);
-					Log.w(TAG, "Holding core start until " + what + " is up");
-					waiting.onWaiting(what);
+					waited = true
+					val what = bindTokens!!.joinToString(";")
+					Log.w(TAG, "Holding core start until $what is up")
+					waiting.onWaiting(what)
 				}
-				wait();
+				(this as Object).wait()
 			}
 		} finally {
 			if (waited) {
-				Log.i(TAG, "Bind network wait over; bound to " + bound);
-				waiting.onWaiting(null);
+				Log.i(TAG, "Bind network wait over; bound to $bound")
+				waiting.onWaiting(null)
 			}
 		}
 	}
 
-	public interface WaitListener
-	{
-		void onWaiting(@Nullable String bindIP);
+	fun interface WaitListener {
+		fun onWaiting(bindIP: String?)
 	}
 
-	private boolean mustWait() {
-		String[] tokens = bindTokens;
+	private fun mustWait(): Boolean {
+		val tokens = bindTokens
 		if (tokens == null || bound != null) {
-			return false;
+			return false
 		}
-		for (String token : tokens) {
+		for (token in tokens) {
 			if (!BindNetworks.isLoopback(token)) {
-				return true;
+				return true
 			}
 		}
-		return false;
+		return false
 	}
 
-	private void reevaluate() {
-		reevaluateBinding();
-		notifyAll();
+	private fun reevaluate() {
+		reevaluateBinding()
+		(this as Object).notifyAll()
 	}
 
-	private void reevaluateBinding() {
-		String[] tokens = bindTokens;
+	private fun reevaluateBinding() {
+		val tokens = bindTokens
 		if (tokens == null) {
 			if (bound != null) {
-				cm.bindProcessToNetwork(null);
-				Log.i(TAG, "Enforce Bind IP off: process no longer bound");
-				bound = null;
+				cm.bindProcessToNetwork(null)
+				Log.i(TAG, "Enforce Bind IP off: process no longer bound")
+				bound = null
 			}
-			return;
+			return
 		}
 
-		for (Map.Entry<Network, LinkProperties> e : networks.entrySet()) {
-			if (BindNetworks.matches(e.getValue(), tokens)) {
-				Network network = e.getKey();
-				warnedNotUp = false;
-				if (!network.equals(bound)) {
-					boolean ok = cm.bindProcessToNetwork(network);
-					Log.i(TAG, "Bound process to " + e.getValue().getInterfaceName()
-							+ " (" + network + "): " + ok);
+		for ((key, value) in networks) {
+			if (BindNetworks.matches(value, tokens)) {
+				warnedNotUp = false
+				if (key != bound) {
+					val ok = cm.bindProcessToNetwork(key)
+					Log.i(TAG, "Bound process to " + value.interfaceName
+						+ " (" + key + "): " + ok)
 					if (ok) {
-						bound = network;
+						bound = key
 					}
 				}
-				return;
+				return
 			}
 		}
 
@@ -206,9 +188,13 @@ public final class BindNetworkEnforcer
 		// aren't allowed to: bindProcessToNetwork returns false.) So the core
 		// isn't started until it is up: see awaitBindNetwork.
 		if (bound == null && !warnedNotUp) {
-			warnedNotUp = true;
-			Log.w(TAG, "Bind network for " + String.join(";", tokens)
-					+ " not up yet; process not bound");
+			warnedNotUp = true
+			Log.w(TAG, "Bind network for " + tokens.joinToString(";")
+				+ " not up yet; process not bound")
 		}
+	}
+
+	companion object {
+		private const val TAG = "BindNetEnforcer"
 	}
 }
