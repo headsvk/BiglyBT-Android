@@ -1185,7 +1185,7 @@ public class FilesFragment
 		Uri uri;
 		if (contentURL.startsWith("file://") && context != null) {
 			try {
-				uri = FileProvider.getUriForFile(context, "com.biglybt.files",
+				uri = FileProvider.getUriForFile(context, BuildConfig.FILES_AUTHORITY,
 						new File(Uri.decode(contentURL.substring(7))));
 			} catch (Throwable e) {
 				// For IllegalArgumentException, see

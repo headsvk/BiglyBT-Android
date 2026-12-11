@@ -44,7 +44,7 @@ public class PaulBurkeFileUtils
 {
 	public static final boolean DEBUG = AndroidUtils.DEBUG;
 
-	private static final String AUTHORITY = "com.biglybt.files";
+	private static final String AUTHORITY = com.biglybt.android.client.BuildConfig.FILES_AUTHORITY;
 
 	/**
 	 * Get a file path from a Uri. This will get the the path for Storage Access

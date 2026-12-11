@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<!-- Remote-control-only build: tell it apart from the full app in the launcher -->
+	<string name="app_name" translatable="false">BiglyBT Remote</string>
+</resources>

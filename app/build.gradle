@@ -12,6 +12,9 @@ android {
         versionCode = 1030404
         vectorDrawables.useSupportLibrary = true
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // FileProvider authority; must differ per installed app id
+        manifestPlaceholders += [filesAuthority: "com.biglybt.files"]
+        buildConfigField "String", "FILES_AUTHORITY", '"com.biglybt.files"'
     }
     buildTypes {
         debug {
@@ -72,6 +75,10 @@ android {
 
         noCoreFlavor {
             dimension = "coreD"
+            // Remote-control-only app: own id, so it installs beside the full app
+            applicationIdSuffix = ".remote"
+            manifestPlaceholders += [filesAuthority: "com.biglybt.files.remote"]
+            buildConfigField "String", "FILES_AUTHORITY", '"com.biglybt.files.remote"'
         }
 
         googleFlavor {

@@ -797,6 +797,12 @@ public class AndroidUtilsUI
 			Uri uri = Uri.parse(url);
 			Intent intent = new Intent(Intent.ACTION_VIEW, uri);
 			intent.putExtra(Browser.EXTRA_APPLICATION_ID, activity.getPackageName());
+			String scheme = uri.getScheme();
+			if ("biglybt".equals(scheme) || "vuze".equals(scheme)) {
+				// In-app link: keep it in this app, not another installed BiglyBT
+				// (the full app and BiglyBT Remote both handle these schemes)
+				intent.setPackage(activity.getPackageName());
+			}
 			PackageManager pm = requirePackageManager(activity);
 			ResolveInfo info = pm.resolveActivity(intent, 0);
 

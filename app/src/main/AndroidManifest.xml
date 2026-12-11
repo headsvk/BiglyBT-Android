@@ -845,7 +845,7 @@
 
 		<provider
 			android:name="androidx.core.content.FileProvider"
-			android:authorities="com.biglybt.files"
+			android:authorities="${filesAuthority}"
 			android:exported="false"
 			android:grantUriPermissions="true" >
 			<meta-data
