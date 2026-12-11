@@ -1,10 +1,5 @@
 package com.biglybt.android.client.test
 
-import android.content.ComponentName
-import android.content.Context
-import android.content.Intent
-import android.content.ServiceConnection
-import android.os.IBinder
 import android.os.Process
 import android.os.SystemClock
 import android.util.Log
@@ -30,9 +25,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.net.InetAddress
-import java.net.NetworkInterface
-import java.util.Collections
 
 /**
  * VPN kill switch: with "Bind IP" set to the VPN's tun interface and "Enforce
@@ -49,13 +41,18 @@ import java.util.Collections
  * starting while the VPN is already down: its start must be held until the
  * VPN is up (see BindNetworkEnforcer.awaitBindNetwork).
  *
+ * [enforceBindIp_noTrafficAfterVpnDrops] turns the kill switch on with the
+ * simple "VPN kill switch" setting (VpnKillSwitch), the held-start test with
+ * the Full Settings values. VpnKillSwitchToggleTest covers the setting's own
+ * logic.
+ *
  * [control_withoutEnforce_trafficLeaks] runs the same scenario without
  * "Enforce Bind IP" and must see traffic, which shows the measurement can
  * detect a leak at all.
  */
 @RunWith(AndroidJUnit4::class)
 class VpnKillSwitchTest {
-	private var vpnConn: ServiceConnection? = null
+	private val vpn = TestVpn()
 
 	private var adbControlWas = false
 
@@ -95,15 +92,16 @@ class VpnKillSwitchTest {
 		shell("appops set $APP_PKG GET_USAGE_STATS allow")
 
 		stopCoreService()
-		val tun = vpnUp()
+		val tun = vpn.up()
 		startCoreService()
 		waitForCoreUp(uid)
+		adbConfigSet(VPN_KILL_SWITCH, "false")
 		adbConfigSet("Bind IP", tun)
 		adbConfigSet("Enforce Bind IP", "true")
 		adbConfigSet("Check Bind IP On Start", "true")
 		stopCoreService()
-		vpnDown()
-		waitFor("tun interface to disappear", 30_000) { tunName() == null }
+		vpn.down()
+		waitFor("tun interface to disappear", 30_000) { TestVpn.tunName() == null }
 
 		val netStart = uidNetworkTxBytes(uid)
 		val dnsStart = uidNetworkTxBytes(uid, TAG_SYSTEM_DNS)
@@ -161,14 +159,14 @@ class VpnKillSwitchTest {
 		assertEquals("Bytes sent by BiglyBT while its start was held", 0L, leaked)
 
 		// VPN back: the core must start and use it
-		assertEquals("tun interface name after reconnecting", tun, vpnUp())
+		assertEquals("tun interface name after reconnecting", tun, vpn.up())
 		waitForCoreUp(uid)
 		waitForTrafficThroughVpn(uid, "after the VPN came up")
 	}
 
 	@After
 	fun tearDown() {
-		vpnDown()
+		vpn.down()
 		stopCoreService()
 		setAdbControl(adbControlWas)
 	}
@@ -182,16 +180,25 @@ class VpnKillSwitchTest {
 		shell("appops set $APP_PKG GET_USAGE_STATS allow")
 
 		stopCoreService()
-		val tun = vpnUp()
+		val tun = vpn.up()
 		Log.i(TAG, "VPN up on $tun; enforce=$enforce")
 
-		// Configure the settings a user sets in Full Settings > Connection,
-		// through the adb control channel (also tests that channel)
+		// Through the adb control channel (also tests that channel): with
+		// enforce, the simple "VPN kill switch" setting; without, the settings
+		// a user sets in Full Settings > Connection
 		startCoreService()
 		waitForCoreUp(uid)
-		adbConfigSet("Bind IP", tun)
-		adbConfigSet("Enforce Bind IP", enforce.toString())
-		adbConfigSet("Check Bind IP On Start", "true")
+		adbConfigSet(VPN_KILL_SWITCH, "false")
+		if (enforce) {
+			adbConfigSet(VPN_KILL_SWITCH, "true")
+			waitFor("VPN kill switch setting to set Bind IP", 10_000) {
+				adbConfigGet("Bind IP") == tun
+			}
+		} else {
+			adbConfigSet("Bind IP", tun)
+			adbConfigSet("Enforce Bind IP", "false")
+			adbConfigSet("Check Bind IP On Start", "true")
+		}
 		// ... and restart, as after a reboot: the app rewrites the bind
 		// settings at every core start and must keep the user's values
 		stopCoreService()
@@ -211,8 +218,8 @@ class VpnKillSwitchTest {
 		// Sanity: BiglyBT is active and talks through the VPN
 		waitForTrafficThroughVpn(uid, "before the VPN dropped")
 
-		vpnDown()
-		waitFor("tun interface to disappear", 30_000) { tunName() == null }
+		vpn.down()
+		waitFor("tun interface to disappear", 30_000) { TestVpn.tunName() == null }
 		// Bytes on real networks (Wi-Fi, mobile). TrafficStats would
 		// also count loopback, and with the bind interface gone the core binds
 		// to 127.0.0.1 and talks to itself (see LeakMeasurementTest).
@@ -257,46 +264,18 @@ class VpnKillSwitchTest {
 			// The kill switch must not stay stuck: once the VPN is back, BiglyBT
 			// has to use it again (the process binding moves to the new VPN
 			// network, the core rebinds from 127.0.0.1 to the tun address)
-			val tunAgain = vpnUp()
+			val tunAgain = vpn.up()
 			assertEquals("tun interface name after reconnecting", tun, tunAgain)
 			waitForTrafficThroughVpn(uid, "after the VPN came back")
 		}
 		return leaked
 	}
 
-	/** Brings the fake VPN up and returns its interface name. */
-	@Throws(Exception::class)
-	private fun vpnUp(): String? {
-		val testCtx = instr().context
-		val conn = object : ServiceConnection {
-			override fun onServiceConnected(name: ComponentName, service: IBinder) {
-			}
-
-			override fun onServiceDisconnected(name: ComponentName) {
-			}
-		}
-		vpnConn = conn
-		val intent = Intent().setClassName(testCtx.packageName,
-			KillSwitchTestVpnController::class.java.name)
-		assertTrue("bind test VPN service",
-			testCtx.bindService(intent, conn, Context.BIND_AUTO_CREATE))
-		waitFor("tun interface", 30_000) { tunName() != null }
-		return tunName()
-	}
-
-	private fun vpnDown() {
-		val conn = vpnConn
-		if (conn != null) {
-			try {
-				instr().context.unbindService(conn)
-			} catch (ignore: IllegalArgumentException) {
-			}
-			vpnConn = null
-		}
-	}
-
 	companion object {
 		private const val TAG = "VpnKillSwitchTest"
+
+		/** VpnKillSwitch.PARAM_ENABLED */
+		const val VPN_KILL_SWITCH = "android.vpnKillSwitch"
 
 		/**
 		 * How long to watch for leaks after the VPN goes down (the control run
@@ -321,20 +300,6 @@ class VpnKillSwitchTest {
 					f[2].contains("$tunHex:") && !f[3].matches(Regex("[0:]+"))
 				}
 			}
-		}
-
-		/** Name of the interface holding the fake VPN's address, or null. */
-		@Throws(Exception::class)
-		private fun tunName(): String? {
-			val tunAddr = InetAddress.getByName(
-				KillSwitchTestVpnService.TUN_IPV4)
-			for (ni in Collections.list(
-				NetworkInterface.getNetworkInterfaces())) {
-				if (Collections.list(ni.inetAddresses).contains(tunAddr)) {
-					return ni.name
-				}
-			}
-			return null
 		}
 	}
 }

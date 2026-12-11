@@ -17,9 +17,11 @@
 package com.biglybt.android.client.fragment;
 
 import java.util.Map;
+import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
 import android.os.RemoteException;
+import android.provider.Settings;
 import android.text.InputType;
 import android.text.TextUtils;
 import android.util.Log;
@@ -40,10 +42,13 @@ import com.biglybt.android.client.dialog.DialogFragmentRemoteAccessQR;
 import com.biglybt.android.client.rpc.RPC;
 import com.biglybt.android.client.session.Session;
 import com.biglybt.android.client.session.SessionSettings;
+import com.biglybt.android.core.az.VpnKillSwitch;
 import com.biglybt.android.util.BiglyCoreUtils;
+import com.biglybt.android.util.BindNetworks;
 import com.biglybt.android.util.NetworkState;
 import com.biglybt.android.util.PathInfo;
 
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import net.grandcentrix.tray.TrayPreferences;
 
 import java.net.URLEncoder;
@@ -116,6 +121,11 @@ public class PrefFragmentHandlerCore
 
 	private static final String KEY_ADB_CONTROL = "core_adb_control";
 
+	private static final String KEY_VPN_KILL_SWITCH = "core_vpn_kill_switch";
+
+	/** ds only: the user's Bind IP while Enforce Bind IP is on, else "" */
+	private static final String KEY_VPN_KILL_SWITCH_BIND = "core_vpn_kill_switch_bind";
+
 	private static final String TAG = "PrefFragHandlerCore";
 
 	private String localIpAddress;
@@ -139,6 +149,11 @@ public class PrefFragmentHandlerCore
 				ds.putBoolean(KEY_ADB_CONTROL, on);
 				OffThread.runOffUIThread(() -> BiglyBTApp.getAppPreferences().getPreferences().put(
 						CorePrefs.PREF_CORE_ADB_CONTROL, on));
+				return true;
+			}
+
+			case KEY_VPN_KILL_SWITCH: {
+				vpnKillSwitchClicked((TwoStatePreference) preference);
 				return true;
 			}
 
@@ -465,6 +480,8 @@ public class PrefFragmentHandlerCore
 				prefAllowMobileData.setVisible(false);
 			}
 		}
+
+		updateVpnKillSwitchWidget();
 
 		TwoStatePreference prefAutoStart = (TwoStatePreference) findPreference(
 				KEY_AUTO_START);
@@ -1034,10 +1051,110 @@ public class PrefFragmentHandlerCore
 			ds.putBoolean(KEY_ALLOW_MOBILE_DATA, corePrefs.getPrefAllowCellData());
 			ds.putBoolean(KEY_AUTO_START, corePrefs.getPrefAutoStart());
 			ds.putBoolean(KEY_DISABLE_SLEEP, corePrefs.getPrefDisableSleep());
+			loadVpnKillSwitch();
 		}
 		ds.putBoolean(KEY_ADB_CONTROL,
 				BiglyBTApp.getAppPreferences().getPreferences().getBoolean(
 						CorePrefs.PREF_CORE_ADB_CONTROL, false));
+	}
+
+	private void loadVpnKillSwitch() {
+		IBiglyCoreInterface coreInterface = BiglyCoreFlavorUtils.getCoreInterface();
+		if (coreInterface != null) {
+			try {
+				ds.putBoolean(KEY_VPN_KILL_SWITCH,
+						coreInterface.getParamBool(VpnKillSwitch.PARAM_ENABLED));
+			} catch (RemoteException e) {
+				e.printStackTrace();
+			}
+		}
+		String[] bind = BindNetworks.userEnforcedBind();
+		ds.putString(KEY_VPN_KILL_SWITCH_BIND,
+				bind == null ? "" : TextUtils.join(";", bind));
+	}
+
+	@UiThread
+	private void updateVpnKillSwitchWidget() {
+		TwoStatePreference pref = (TwoStatePreference) findPreference(
+				KEY_VPN_KILL_SWITCH);
+		if (pref == null || ds == null) {
+			return;
+		}
+		boolean on = ds.getBoolean(KEY_VPN_KILL_SWITCH);
+		String bind = ds.getString(KEY_VPN_KILL_SWITCH_BIND, "");
+		pref.setChecked(on);
+		if (on) {
+			pref.setSummary(activity.getString(R.string.core_vpn_kill_switch_summary_on,
+					bind.isEmpty() ? "VPN" : bind));
+		} else if (!bind.isEmpty()) {
+			// Kill switch set by hand in Full Settings
+			pref.setSummary(activity.getString(
+					R.string.core_vpn_kill_switch_summary_custom, bind));
+		} else {
+			pref.setSummary(R.string.core_vpn_kill_switch_summary_off);
+		}
+	}
+
+	/**
+	 * Turning on needs a connected VPN: its interface becomes Bind IP (the core
+	 * then follows whichever VPN is active, see VpnKillSwitch).
+	 */
+	@UiThread
+	private void vpnKillSwitchClicked(TwoStatePreference pref) {
+		boolean on = pref.isChecked();
+		String vpn = on ? BindNetworks.activeVpnInterface(activity) : null;
+		if (on && vpn == null) {
+			pref.setChecked(false);
+			showNoVpnDialog();
+			return;
+		}
+		ds.putBoolean(KEY_VPN_KILL_SWITCH, on);
+		if (on) {
+			ds.putString(KEY_VPN_KILL_SWITCH_BIND, vpn);
+		}
+		updateVpnKillSwitchWidget();
+		OffThread.runOffUIThread(() -> {
+			IBiglyCoreInterface coreInterface = BiglyCoreFlavorUtils.getCoreInterface();
+			if (coreInterface == null) {
+				return;
+			}
+			try {
+				coreInterface.setParamBool(VpnKillSwitch.PARAM_ENABLED, on);
+			} catch (RemoteException e) {
+				e.printStackTrace();
+			}
+			if (!on) {
+				// Off restores the values from before (maybe a hand-set kill
+				// switch); the core writes them to the app prefs right away
+				ds.putString(KEY_VPN_KILL_SWITCH_BIND, "");
+				String[] bind = BindNetworks.userEnforcedBind();
+				if (bind != null) {
+					ds.putString(KEY_VPN_KILL_SWITCH_BIND, TextUtils.join(";", bind));
+				}
+				OffThread.runOnUIThread(this::updateVpnKillSwitchWidget);
+			}
+		});
+	}
+
+	@UiThread
+	private void showNoVpnDialog() {
+		Intent vpnSettings = new Intent(Settings.ACTION_VPN_SETTINGS);
+		MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(activity)
+				.setTitle(R.string.core_vpn_kill_switch_no_vpn_title)
+				.setMessage(R.string.core_vpn_kill_switch_no_vpn_text)
+				.setPositiveButton(android.R.string.ok, null);
+		// Not every device has it (some TVs); VPN apps have their own screens
+		if (vpnSettings.resolveActivity(activity.getPackageManager()) != null) {
+			builder.setNeutralButton(R.string.core_vpn_kill_switch_vpn_settings,
+					(dialog, which) -> {
+						try {
+							activity.startActivity(vpnSettings);
+						} catch (Exception e) {
+							Log.w(TAG, "VPN settings", e);
+						}
+					});
+		}
+		builder.show();
 	}
 
 	@Override

@@ -20,6 +20,7 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.LinkProperties
 import android.net.Network
+import android.net.NetworkCapabilities
 import com.biglybt.android.client.BiglyBTApp
 
 /**
@@ -97,6 +98,20 @@ object BindNetworks {
 			}
 		}
 		return false
+	}
+
+	/** Interface name of the connected VPN (e.g. tun0), or null if none */
+	@JvmStatic
+	fun activeVpnInterface(context: Context): String? {
+		val cm = context.getSystemService(
+			Context.CONNECTIVITY_SERVICE) as ConnectivityManager? ?: return null
+		for (network in cm.allNetworks) {
+			val caps = cm.getNetworkCapabilities(network) ?: continue
+			if (caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) {
+				cm.getLinkProperties(network)?.interfaceName?.let { return it }
+			}
+		}
+		return null
 	}
 
 	/** A connected network matching the Bind IP entries, or null */

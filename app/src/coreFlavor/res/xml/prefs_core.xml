@@ -49,6 +49,16 @@
 			android:title="@string/core_data_transfer_over_mobile_data_plan"
 			/>
 
+		<com.biglybt.android.widget.SwitchPreference
+			android:layout_width="wrap_content"
+			android:layout_height="wrap_content"
+			android:key="core_vpn_kill_switch"
+			android:title="@string/core_vpn_kill_switch"
+			android:singleLineTitle="false"
+			app:singleLineTitle="false"
+			tools:summary="Torrents only use your VPN (tun0)"
+			/>
+
 		<Preference
 			android:key="port_settings"
 			android:title="@string/preftitle_port_settings"

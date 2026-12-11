@@ -273,6 +273,10 @@ public class BiglyBTManager
 		def.addParameter(ConfigKeys.File.BCFG_CHECK_PIECES_ON_COMPLETION, false);
 		def.addParameter(ConfigKeys.File.ICFG_FILE_SAVE_PEERS_MAX, 50);
 
+		// Simple "VPN kill switch" setting (VpnKillSwitch); a default so ADB
+		// control knows it's a boolean
+		def.addParameter(VpnKillSwitch.PARAM_ENABLED, false);
+
 		def.addParameter(ConfigKeys.File.BCFG_DISKMANAGER_ONE_OP_PER_FS, true);
 		def.addParameter(ConfigKeys.File.BCFG_SKIP_COMP_DL_FILE_CHECKS, true);
 
@@ -332,6 +336,9 @@ public class BiglyBTManager
 				COConfigurationManager.getBooleanParameter(
 						Connection.BCFG_ENFORCE_BIND_IP),
 				COConfigurationManager.getStringParameter(Connection.SCFG_BIND_IP)));
+
+		// The simple "VPN kill switch" setting keeps the above on the active VPN
+		new VpnKillSwitch(BiglyBTApp.getContext(), () -> bindToLocalHost).start();
 
 		// When user sets configs that we overwrite on reboot, mark a flag so
 		// we don't set that config on reboot.
