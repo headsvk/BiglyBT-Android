@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<string name="core_auto_start_on_boot">آغاز-خودکار هنگام راه‌اندازی دستگاه</string>
+	<string name="fileaccess_direct">دسترسی مستقیم</string>
+	<string name="fileaccess_saf">دسترسی SAF</string>
+	<string name="saf_warning_text">برخی از تولیدکنندگان تلویزیون اندروید مرورگرهای پوشه را خراب یا غیرفعال کرده اند.
+ \n\n اگر با انتخابگر پوشه سیستم عامل مشکلی دارید ، می توانید از انتخاب‌گر داخلی استفاده کنید.
+ با استفاده از انتخاب‌گر داخلی ممکن است مکانهایی را که می توانید انتخاب کنید ، مانند رسانه‌های خارجی محدود شود.</string>
+	<string name="saf_warning_title">انتخابگر پوشه</string>
+	<string name="saf_warning_useInternal">از انتخابگر داخلی استفاده کن</string>
+	<string name="saf_warning_useOS">از انتخابگر پوشه سیستم عامل استفاده کن</string>
+	<string name="no_saf_support">دسترسی به حافظه خارجی (SD Card) توسط بستر دسترسی حافظه اندروید (SAF) روی این دستگاه &amp; نگارش سیستم عامل موجود نیست.</string>
+</resources>

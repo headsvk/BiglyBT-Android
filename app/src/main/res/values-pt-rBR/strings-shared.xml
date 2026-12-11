@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<string name="core_auto_start_on_boot">Auto-iniciar no Boot</string>
+	<string name="core_auto_start_on_boot_auth">A inicialização automática no Boot requer que as configurações de otimização da bateria sejam definidas como Irrestrita ou Desligada</string>
+	<string name="disable_auto_start">Desabilitar início automático</string>
+	<string name="fileaccess_direct">Acesso Direto</string>
+	<string name="fileaccess_direct_short">Direto</string>
+	<string name="fileaccess_saf">Acesso ao SAF</string>
+	<string name="saf_warning_text">Alguns fabricantes de Android TV quebraram ou desativaram os navegadores de pastas.
+		\n\nSe você tiver problemas com o seletor de pastas do sistema operacional, poderá usar o seletor interno.
+		Usar o seletor interno pode limitar os locais que você pode escolher, como mídia externa.</string>
+	<string name="saf_warning_title">Seletor de Pasta</string>
+	<string name="saf_warning_useInternal">Usar Seletor Interno</string>
+	<string name="saf_warning_useOS">Usar Seletor de Pasta do OS</string>
+	<string name="no_saf_support">Acesso ao armazenamento externo (Cartão SD) via Estrutura de Acesso ao Armazenamento do Android (SAF) não está disponível nesta versão do dispositivo &amp; Sistema operacional.</string>
+</resources>

@@ -16,7 +16,6 @@
 	<string name="core_noti_pause_button">مکث</string>
 	<string name="core_noti_resume_button">ادامه</string>
 	<string name="core_torrent_service_options">گزینه‌های سرویس تورنت</string>
-	<string name="core_auto_start_on_boot">آغاز-خودکار هنگام راه‌اندازی دستگاه</string>
 	<string name="core_auto_start_on_boot_desc">سرویس تورنت را هنگام آغاز سیستم خودکار آغاز کن</string>
 	<string name="core_only_transfer_data_when_plugged_in">تنها هنگام شارژ داده‌ها را منتقل کن</string>
 	<string name="core_data_transfer_over_mobile_data_plan">انتقال داده روی طرح داده همراه</string>
@@ -38,13 +37,4 @@
 	<string name="pref_conn_trans_encryption_plain">ساده</string>
 	<string name="pref_conn_trans_encryption_none">هیچ‌کدام</string>
 	<string name="pref_conn_trans_encryption_RC4">RC4 (CPU متمرکز)</string>
-	<string name="fileaccess_saf">دسترسی SAF</string>
-	<string name="fileaccess_direct">دسترسی مستقیم</string>
-	<string name="saf_warning_title">انتخابگر پوشه</string>
-	<string name="saf_warning_text">برخی از تولیدکنندگان تلویزیون اندروید مرورگرهای پوشه را خراب یا غیرفعال کرده اند.
- \n\n اگر با انتخابگر پوشه سیستم عامل مشکلی دارید ، می توانید از انتخاب‌گر داخلی استفاده کنید.
- با استفاده از انتخاب‌گر داخلی ممکن است مکانهایی را که می توانید انتخاب کنید ، مانند رسانه‌های خارجی محدود شود.</string>
-	<string name="saf_warning_useOS">از انتخابگر پوشه سیستم عامل استفاده کن</string>
-	<string name="saf_warning_useInternal">از انتخابگر داخلی استفاده کن</string>
-	<string name="no_saf_support">دسترسی به حافظه خارجی (SD Card) توسط بستر دسترسی حافظه اندروید (SAF) روی این دستگاه &amp; نگارش سیستم عامل موجود نیست.</string>
 </resources>

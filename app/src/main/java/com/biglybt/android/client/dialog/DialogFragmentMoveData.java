@@ -12,7 +12,7 @@ import androidx.fragment.app.FragmentManager;
 import com.biglybt.android.client.*;
 import com.biglybt.android.client.AndroidUtilsUI.AlertDialogBuilder;
 import com.biglybt.android.client.session.*;
-import com.biglybt.android.core.az.AndroidFileHandler;
+import com.biglybt.android.util.FlavorFiles;
 import com.biglybt.android.util.MapUtils;
 import com.biglybt.android.util.PathInfo;
 import com.biglybt.util.Thunk;
@@ -166,8 +166,7 @@ public class DialogFragmentMoveData
 					File dlDlDirFile = dlPathInfo.getFile();
 					File newDlDirFile = pathInfo.getFile();
 					if (newDlDirFile != null && allowAppendName && appendName) {
-						newDlDirFile = new AndroidFileHandler().newFile(newDlDirFile,
-								torrentName);
+						newDlDirFile = FlavorFiles.newFile(newDlDirFile, torrentName);
 					}
 
 					sameDestDiffNames = Objects.equals(dlDlDirFile, newDlDirFile);
@@ -185,12 +184,16 @@ public class DialogFragmentMoveData
 			}
 			session.torrent.moveDataTo(torrentId, moveTo, sameDestDiffNames);
 		} else {
-			AndroidFileHandler fileHandler = new AndroidFileHandler();
-			File file = fileHandler.newFile(pathInfo.fullPath);
+			String moveTo = pathInfo.fullPath;
 			if (allowAppendName && appendName) {
-				file = fileHandler.newFile(file, torrentName);
+				moveTo = FlavorFiles.childPath(moveTo, torrentName);
+			} else {
+				File file = FlavorFiles.newFile(moveTo);
+				if (file != null) {
+					moveTo = file.toString();
+				}
 			}
-			session.torrent.moveDataTo(torrentId, file.toString(), sameDestDiffNames);
+			session.torrent.moveDataTo(torrentId, moveTo, sameDestDiffNames);
 		}
 
 		OffThread.runOnUIThread(() -> {

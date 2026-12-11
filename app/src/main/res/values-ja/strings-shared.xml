@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<string name="core_auto_start_on_boot">起動時に自動開始</string>
+</resources>

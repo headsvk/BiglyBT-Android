@@ -81,7 +81,7 @@ public class RemoteUtils
 				&& remoteProfile.isLocalHost()) {
 			AppPreferences appPreferences = BiglyBTApp.getAppPreferences();
 			TrayPreferences prefs = appPreferences.getPreferences();
-			if (prefs.getBoolean(CorePrefs.PREF_CORE_AUTOSTART, false)) {
+			if (prefs.getBoolean(AppPreferences.PREF_CORE_AUTOSTART, false)) {
 
 				PowerManager pm = (PowerManager) activity.getSystemService(
 						Context.POWER_SERVICE);
@@ -118,7 +118,7 @@ public class RemoteUtils
 						});
 						builder.setNegativeButton(R.string.disable_auto_start,
 								(dialog, which) -> OffThread.runOffUIThread(() -> {
-									prefs.put(CorePrefs.PREF_CORE_AUTOSTART, false);
+									prefs.put(AppPreferences.PREF_CORE_AUTOSTART, false);
 
 									OffThread.runOnUIThread(
 											() -> reallyOpenRemote(activity, remoteProfile, isMain));

@@ -61,7 +61,6 @@ import com.biglybt.android.client.rpc.*;
 import com.biglybt.android.client.session.*;
 import com.biglybt.android.client.sidelist.*;
 import com.biglybt.android.client.spanbubbles.SpanTags;
-import com.biglybt.android.core.az.AndroidFileHandler;
 import com.biglybt.android.util.*;
 import com.biglybt.android.widget.PreCachingLayoutManager;
 import com.biglybt.android.widget.SwipeRefreshLayoutExtra;
@@ -1746,9 +1745,7 @@ public class TorrentListFragment
 					// For non-simple torrents, we've authorized the parent path
 					// Get that last bit (usually the name of the torrent, but may not be)
 					File dlDirFile = new File(dlDir);
-					File file = new AndroidFileHandler().newFile(uri.toString(),
-							dlDirFile.getName());
-					path = file.toString();
+					path = FlavorFiles.childPath(uri.toString(), dlDirFile.getName());
 
 					// For comparison with authorized uri, dlDir must not include last bit
 					dlDir = dlDirFile.getParent();

@@ -18,7 +18,6 @@
 	<string name="core_noti_pause_button">Пауза</string>
 	<string name="core_noti_resume_button">Продолжить</string>
 	<string name="core_torrent_service_options">Опции торрента</string>
-	<string name="core_auto_start_on_boot">Автозапуск при загрузке</string>
 	<string name="core_auto_start_on_boot_desc">Автоматический запуск торрента при запуске системы</string>
 	<string name="core_only_transfer_data_when_plugged_in">Передавать данные только при подключении</string>
 	<string name="core_data_transfer_over_mobile_data_plan">Передача данных по мобильному тарифному плану</string>
@@ -40,13 +39,4 @@
 	<string name="pref_conn_trans_encryption_plain">Обычный</string>
 	<string name="pref_conn_trans_encryption_none">Не использовать</string>
 	<string name="pref_conn_trans_encryption_RC4">Шифрование RC4</string>
-	<string name="fileaccess_saf">Доступ к SAF</string>
-	<string name="fileaccess_direct">Прямой доступ</string>
-	<string name="saf_warning_title">Выбор папок</string>
-	<string name="saf_warning_text">Некоторые производители Android TV поломали или отключили просмотр папок.
-		\n\nЕсли у вас возникли проблемы с выбором папок ОС, вы можете использовать встроенный просмотр.
-		Использование встроенного просмотра может ограничить выбор расположений, например, на внешних носителях.</string>
-	<string name="saf_warning_useOS">Использовать выбор папок ОС</string>
-	<string name="saf_warning_useInternal">Использовать внутренний выбор</string>
-	<string name="no_saf_support">Доступ к внешнему хранилищу (SD-карте) через фреймворк для хранения данных Android (SAF) не возможен для этого устройств и версии ОС.</string>
 </resources>

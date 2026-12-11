@@ -15,7 +15,6 @@
 	<string name="core_noti_pause_button">一時停止</string>
 	<string name="core_noti_resume_button">再開</string>
 	<string name="core_torrent_service_options">Torrent サービスのオプション</string>
-	<string name="core_auto_start_on_boot">起動時に自動開始</string>
 	<string name="core_auto_start_on_boot_desc">システムが起動するときに Torrent サービスを自動開始します</string>
 	<string name="core_only_transfer_data_when_plugged_in">充電中のみデータを転送する</string>
 	<string name="core_data_transfer_over_mobile_data_plan">データ通信でデータ転送する</string>

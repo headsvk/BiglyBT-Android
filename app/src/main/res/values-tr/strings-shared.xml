@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<string name="core_auto_start_on_boot">Önyüklemede otomatik başlat</string>
+	<string name="core_auto_start_on_boot_auth">Önyüklemede Otomatik Başlat, Pil Optimizasyon Ayarlarının Sınırsız veya Kapalı olarak ayarlanmasını gerektirir</string>
+	<string name="disable_auto_start">Otomatik Başlatmayı etkisizleştir</string>
+	<string name="fileaccess_direct">Doğrudan Erişim</string>
+	<string name="fileaccess_direct_short">Doğrudan</string>
+	<string name="fileaccess_saf">SAF Erişimi</string>
+	<string name="saf_warning_text">Bazı Android TV üreticileri bozuk veya etkisizleştirilmiş klasör tarayıcılarına sahiptir.
+		\n\nEğer İşletim Sistemi Klasör Seçicisi ile sorun yaşıyorsanız, dahili seçiciyi kullanabilirsiniz.
+		Dahili seçiciyi kullanmak, harici ortam gibi seçebileceğiniz konumları sınırlayabilir.</string>
+	<string name="saf_warning_title">Klasör Seçicisi</string>
+	<string name="saf_warning_useInternal">Dahili Seçiciyi kullan</string>
+	<string name="saf_warning_useOS">İS Klasör Seçicisini kullan</string>
+	<string name="no_saf_support">Android\'in Depolama Erişim Çerçevesi (SAF) aracılığıyla harici depolamaya (SD Kart) erişim, bu cihaz ve İS sürümünde mevcut değil.</string>
+</resources>

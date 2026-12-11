@@ -52,6 +52,11 @@ import java.util.*;
 @SuppressWarnings("rawtypes")
 public class AppPreferences
 {
+	/**
+	 * Core auto-start on boot (TrayPreferences). Lives here rather than in the
+	 * coreFlavor-only CorePrefs because shared code reads it too.
+	 */
+	public static final String PREF_CORE_AUTOSTART = "core_autostart";
 
 	private static final String KEY_REMOTES = "remotes";
 

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<string name="core_auto_start_on_boot">Lancement automatique au démarrage</string>
+	<string name="saf_warning_text">Certains fabricants d\'Android TV ont des navigateurs de dossiers cassés ou désactivés.
+		\n\nSi vous avez des problèmes avec le sélecteur de dossier de l\'OS, vous pouvez utiliser le sélecteur interne.
+		L\'utilisation du sélecteur interne peut limiter les emplacements que vous pouvez choisir, tels que les médias externes.</string>
+	<string name="saf_warning_useInternal">Utiliser le sélecteur interne</string>
+	<string name="saf_warning_useOS">Utiliser le sélecteur de dossier OS</string>
+	<string name="no_saf_support">L\'accès au stockage externe (carte SD) via le Framework d\'accès au stockage (SAF) d\'Android n\'est pas disponible sur cet appareil &amp; version d\'OS.</string>
+</resources>

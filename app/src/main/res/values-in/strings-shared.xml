@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<string name="core_auto_start_on_boot">Mulai secara otomatis pada Boot</string>
+	<string name="fileaccess_saf">Akses SAF</string>
+</resources>

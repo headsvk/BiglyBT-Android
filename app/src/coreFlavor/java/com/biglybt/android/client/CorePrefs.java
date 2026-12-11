@@ -52,7 +52,7 @@ public class CorePrefs
 {
 	public static final boolean DEBUG_CORE = AndroidUtils.DEBUG;
 
-	public static final String PREF_CORE_AUTOSTART = "core_autostart";
+	public static final String PREF_CORE_AUTOSTART = AppPreferences.PREF_CORE_AUTOSTART;
 
 	public static final String PREF_CORE_ALLOWCELLDATA = "core_allowcelldata";
 

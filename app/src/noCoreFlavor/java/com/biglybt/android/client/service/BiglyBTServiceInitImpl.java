@@ -44,4 +44,9 @@ public class BiglyBTServiceInitImpl implements BiglyBTServiceInit
 	public void stopService() {
 
 	}
+
+	@Override
+	public void restartService() {
+
+	}
 }

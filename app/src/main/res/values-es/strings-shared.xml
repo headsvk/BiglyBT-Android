@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<string name="core_auto_start_on_boot">Autoiniciar al Encender</string>
+	<string name="fileaccess_direct">Acceso Directo</string>
+	<string name="fileaccess_saf">Acceso SAF</string>
+	<string name="saf_warning_text">Algunos fabricantes que utilizan Android TV como SO han desactivado los navegadores de carpetas.
+		\n\nSi tiene problemas utilizando el Selector de Carpetas del SO, puede utilizar el Selector de Carpetas Interno.
+		Utilizar el Selector de Carpetas Interno puede limitar las ubicaciones que pueda elegir, tales como el acceso a medios externos.</string>
+	<string name="saf_warning_title">Selector de carpeta</string>
+	<string name="saf_warning_useInternal">Usar Selector de Carpetas interno</string>
+	<string name="saf_warning_useOS">Usar Selector de Carpetas del SO</string>
+	<string name="no_saf_support">El acceso al almacenamiento externo (Tarjeta SD) a través del Storage Access Framework (SAF) de Android no está disponible en la versión &amp; del Sistema Operativo de este dispositivo.</string>
+</resources>

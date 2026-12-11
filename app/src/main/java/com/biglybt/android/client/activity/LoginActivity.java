@@ -157,7 +157,12 @@ public class LoginActivity
 		viewSwitcher.setInAnimation(this, R.anim.slide_in_right);
 
 		if (clickCore != null) {
-			clickCore.setOnClickListener(this::startTorrentingButtonClicked);
+			if ("noCoreFlavor".equals(BuildConfig.FLAVOR_coreD)) {
+				// Remote-only build: there is no core to torrent with on this device
+				clickCore.setVisibility(View.GONE);
+			} else {
+				clickCore.setOnClickListener(this::startTorrentingButtonClicked);
+			}
 		}
 		if (clickRemote != null) {
 			clickRemote.setOnClickListener(v -> {

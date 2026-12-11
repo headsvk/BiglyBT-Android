@@ -35,7 +35,6 @@ import androidx.documentfile.provider.DocumentFile;
 import com.biglybt.android.client.AndroidUtils;
 import com.biglybt.android.client.BiglyBTApp;
 import com.biglybt.android.client.R;
-import com.biglybt.android.core.az.AndroidFileHandler;
 
 import java.io.File;
 import java.io.IOException;
@@ -353,7 +352,8 @@ public class PathInfo
 			return file.exists();
 		}
 		if (uri != null) {
-			return new AndroidFileHandler().newFile(fullPath).exists();
+			File f = FlavorFiles.newFile(fullPath);
+			return f != null && f.exists();
 		}
 		return false;
 	}
@@ -363,8 +363,9 @@ public class PathInfo
 		if (isReadOnly != null) {
 			return isReadOnly;
 		}
-		File file = new AndroidFileHandler().newFile(fullPath);
-		isReadOnly = !file.canWrite();
+		File file = FlavorFiles.newFile(fullPath);
+		// null: a remote device's content URI; let that device decide
+		isReadOnly = file != null && !file.canWrite();
 		return isReadOnly;
 	}
 
