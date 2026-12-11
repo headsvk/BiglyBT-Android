@@ -76,9 +76,14 @@ class RemoteClientTest {
 			assertEquals("torrent-get lists the added torrent", torrentId,
 				torrentIdForHash(rpc, HASH))
 
+			// The core removes it in the background: torrent-remove answers first
 			removeTorrent(rpc, torrentId)
-			assertEquals("torrent is gone after torrent-remove", null,
-				torrentIdForHash(rpc, HASH))
+			val end = SystemClock.elapsedRealtime() + 30_000
+			while (torrentIdForHash(rpc, HASH) != null) {
+				assertFalse("torrent still listed 30 s after torrent-remove",
+					SystemClock.elapsedRealtime() > end)
+				SystemClock.sleep(500)
+			}
 		}
 	}
 

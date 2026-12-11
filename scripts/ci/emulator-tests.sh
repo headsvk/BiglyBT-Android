@@ -28,14 +28,17 @@ if [ "$SUITE" != killswitch ]; then
   RTEST=$(apk noCoreFlavor debug-androidTest); need "remote androidTest" "$RTEST"
 fi
 
-# Runs an instrumentation; fails the script if a test failed.
+# Runs an instrumentation, saves its output and logcat (instrumentation-<name>
+# .txt / -logcat.txt); fails the script if a test failed.
 # instrument <output name> <test package> [am instrument args...]
 instrument() {
   local name=$1 testpkg=$2; shift 2
+  adb logcat -c
   set +e
   adb shell am instrument -w -r "$@" $testpkg/androidx.test.runner.AndroidJUnitRunner \
     | tee "instrumentation-$name.txt"
   set -e
+  adb logcat -d > "instrumentation-$name-logcat.txt" || true
   # am instrument exits 0 even when tests fail; its summary line says.
   grep -q '^OK (' "instrumentation-$name.txt" || { echo "$name tests FAILED"; exit 1; }
 }
@@ -60,19 +63,15 @@ if [ "$SUITE" != killswitch ]; then
   adb uninstall $RPKG >/dev/null 2>&1 || true
   adb install "$RDEBUG"
   adb install -r -t "$RTEST"
-  adb logcat -c
   instrument remote $RPKG.test
-  adb logcat -d > instrumentation-remote-logcat.txt
 fi
 
 # Instrumented tests of the full app run against its debug build
 adb uninstall $PKG >/dev/null 2>&1 || true
 adb install "$DEBUG"
 adb install -r -t "$TEST"
-adb logcat -c
 case "$SUITE" in
   main) instrument core $PKG.test -e notClass $KILLSWITCH ;;
   killswitch) instrument core $PKG.test -e class $KILLSWITCH ;;
   *) instrument core $PKG.test ;;
 esac
-adb logcat -d > instrumentation-logcat.txt
