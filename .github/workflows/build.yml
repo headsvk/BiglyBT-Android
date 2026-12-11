@@ -2,7 +2,25 @@ name: Build
 
 on:
   push:
+    paths-ignore:
+      # Changes that can't affect the build: skip the ~15 min pipeline.
+      - '**.md'
+      - 'docs/**'
+      - 'metadata/**'
+      - '.idea/**'
+      - 'crowdin.yml'
+      - '.github/workflows/actions-usage.yml'
+      - 'scripts/ci/actions-usage.sh'
   pull_request:
+    # Same list as push.
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'metadata/**'
+      - '.idea/**'
+      - 'crowdin.yml'
+      - '.github/workflows/actions-usage.yml'
+      - 'scripts/ci/actions-usage.sh'
   workflow_dispatch:
 
 concurrency:
@@ -36,6 +54,7 @@ jobs:
           name: biglybt-coreFlavorFossFlavor-debug
           path: app/build/outputs/apk/coreFlavorFossFlavor/debug/*.apk
           if-no-files-found: error
+          retention-days: 14
 
       - uses: actions/upload-artifact@v7
         with:
@@ -43,12 +62,15 @@ jobs:
           name: biglybt-coreFlavorFossFlavor-release
           path: app/build/outputs/apk/coreFlavorFossFlavor/release/*.apk
           if-no-files-found: error
+          retention-days: 14
 
       - uses: actions/upload-artifact@v7
         with:
           name: biglybt-coreFlavorFossFlavor-androidTest
           path: app/build/outputs/apk/androidTest/coreFlavorFossFlavor/debug/*.apk
           if-no-files-found: error
+          # Only the emulator job needs it.
+          retention-days: 3
 
   emulator:
     # Runs the APKs built above on an Android emulator:
@@ -92,3 +114,4 @@ jobs:
             release-smoke-logcat.txt
             instrumentation-*.txt
           if-no-files-found: ignore
+          retention-days: 14

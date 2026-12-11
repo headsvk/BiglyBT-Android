@@ -1,0 +1,28 @@
+name: Actions usage
+
+# Weekly check of cache and artifact storage and job run times
+# (scripts/ci/actions-usage.sh). Fails when a limit is close, so GitHub sends
+# the usual failed-workflow email.
+on:
+  schedule:
+    - cron: '17 6 * * 1'   # Mondays 06:17 UTC
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  usage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+          sparse-checkout: scripts/ci
+
+      - name: Check usage
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/ci/actions-usage.sh
