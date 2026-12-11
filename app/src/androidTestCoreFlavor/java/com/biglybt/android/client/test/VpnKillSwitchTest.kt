@@ -232,12 +232,17 @@ class VpnKillSwitchTest {
 					peers.add(f[0] + " " + f[2] + " -> " + remote)
 				}
 			}
-			if (++tick % 10 == 0) {
+			// The control run only has to show a leak is measurable: stop at the
+			// first bytes. With Enforce on, watch the whole window.
+			if (++tick % 10 == 0 || !enforce) {
 				val now = uidNetworkTxBytes(uid) - netStart
 				if (now != leaked) {
 					Log.w(TAG, "t+" + (SystemClock.elapsedRealtime() - startTime) / 1000
 						+ "s: " + now + " bytes sent on networks since VPN down")
 					leaked = now
+				}
+				if (!enforce && leaked > 0) {
+					break
 				}
 			}
 		}
@@ -293,7 +298,10 @@ class VpnKillSwitchTest {
 	companion object {
 		private const val TAG = "VpnKillSwitchTest"
 
-		/** How long to watch for leaks after the VPN goes down */
+		/**
+		 * How long to watch for leaks after the VPN goes down (the control run
+		 * stops at the first leaked bytes)
+		 */
 		private const val LEAK_WINDOW_MS = 90_000L
 
 		/** How long to watch a held core start */
