@@ -439,9 +439,16 @@ public class NetworkState
 
 	public static Enumeration<NetworkInterface> getNetworkInterfaces()
 			throws SocketException {
-		SocketException se;
+		SocketException se = null;
 		try {
-			return NetworkInterface.getNetworkInterfaces();
+			Enumeration<NetworkInterface> all = NetworkInterface.getNetworkInterfaces();
+			// null when it finds no interfaces: seen in the core process when a
+			// VPN drops while the process is bound to it (VpnKillSwitchTest on
+			// mobile data), crashing the CONNECTIVITY_CHANGE receiver on the main
+			// thread. Try the fallbacks below instead.
+			if (all != null) {
+				return all;
+			}
 		} catch (SocketException e) {
 			/*
 			Found on API 22 (Sony Bravia Android TV):
@@ -526,7 +533,7 @@ public class NetworkState
 			return Collections.enumeration(list);
 		}
 
-		throw se;
+		throw se != null ? se : new SocketException("no network interfaces");
 	}
 
 	private static String getIpAddress(NetworkInterface intf, String startsWith)

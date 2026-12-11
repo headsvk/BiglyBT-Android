@@ -272,7 +272,17 @@ public class AnalyticsTrackerBare
 	@Override
 	public void registerExceptionReporter(Context applicationContext) {
 		try {
-			Thread.setDefaultUncaughtExceptionHandler((t, e) -> logCrash(e, t));
+			// Pass it on after logging: Android's handler ends the process. Not
+			// doing so left a process whose main thread had died, which handles
+			// no more service commands or broadcasts (a core service that
+			// couldn't be stopped)
+			Thread.UncaughtExceptionHandler previous = Thread.getDefaultUncaughtExceptionHandler();
+			Thread.setDefaultUncaughtExceptionHandler((t, e) -> {
+				logCrash(e, t);
+				if (previous != null) {
+					previous.uncaughtException(t, e);
+				}
+			});
 		} catch (Throwable t) {
 			if (AndroidUtils.DEBUG) {
 				Log.e(TAG, "registerExceptionReporter", t);
