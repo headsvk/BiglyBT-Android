@@ -11,6 +11,7 @@ import com.biglybt.android.client.test.CoreTestUtils.adbConfigSet
 import com.biglybt.android.client.test.CoreTestUtils.instr
 import com.biglybt.android.client.test.CoreTestUtils.procHex
 import com.biglybt.android.client.test.CoreTestUtils.setAdbControl
+import com.biglybt.android.client.test.CoreTestUtils.setAllowCellData
 import com.biglybt.android.client.test.CoreTestUtils.shell
 import com.biglybt.android.client.test.CoreTestUtils.sockets
 import com.biglybt.android.client.test.CoreTestUtils.splitWhitespace
@@ -22,6 +23,7 @@ import com.biglybt.android.client.test.CoreTestUtils.waitForCoreUp
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -56,9 +58,14 @@ class VpnKillSwitchTest {
 
 	private var adbControlWas = false
 
+	private var allowCellDataWas = false
+
 	@Before
 	fun setUp() {
 		adbControlWas = setAdbControl(true)
+		// Without the test VPN, CI's emulator is on mobile data: don't let the
+		// core sleep there (except in the sleep mode test)
+		allowCellDataWas = setAllowCellData(true)
 	}
 
 	@Test
@@ -86,6 +93,28 @@ class VpnKillSwitchTest {
 	@Test
 	@Throws(Exception::class)
 	fun enforceBindIp_coreStartedWhileVpnDown_waitsForVpn() {
+		heldStart(false)
+	}
+
+	/**
+	 * As [enforceBindIp_coreStartedWhileVpnDown_waitsForVpn], with the core in
+	 * sleep mode (Bind IP 127.0.0.1) because the network is mobile data and
+	 * that isn't allowed. The user's kill switch must still hold the start:
+	 * sleep mode only binds the core's own sockets, not its DNS lookups or
+	 * library sockets.
+	 */
+	@Test
+	@Throws(Exception::class)
+	fun enforceBindIp_sleepMode_coreStartedWhileVpnDown_waitsForVpn() {
+		try {
+			heldStart(true)
+		} finally {
+			shell("svc wifi enable")
+		}
+	}
+
+	@Throws(Exception::class)
+	private fun heldStart(sleeping: Boolean) {
 		val uid = Process.myUid()
 		shell("appops set " + instr().context.packageName
 			+ " ACTIVATE_VPN allow")
@@ -103,8 +132,16 @@ class VpnKillSwitchTest {
 		vpn.down()
 		waitFor("tun interface to disappear", 30_000) { TestVpn.tunName() == null }
 
+		if (sleeping) {
+			setAllowCellData(false)
+			shell("svc wifi disable")
+			assumeTrue("needs mobile data once Wi-Fi is off",
+				waitForMobileDefaultNetwork())
+		}
+
 		val netStart = uidNetworkTxBytes(uid)
 		val dnsStart = uidNetworkTxBytes(uid, TAG_SYSTEM_DNS)
+		Log.i(TAG, HELD_MARKER)
 		startCoreService()
 		// This test runs in BiglyBT's UI process: its reports to
 		// rpc.biglybt.com must be held too
@@ -157,11 +194,38 @@ class VpnKillSwitchTest {
 		Log.i(TAG, "core held with VPN down: leaked=" + leaked + ", of which DNS "
 			+ (uidNetworkTxBytes(uid, TAG_SYSTEM_DNS) - dnsStart))
 		assertEquals("Bytes sent by BiglyBT while its start was held", 0L, leaked)
+		if (sleeping) {
+			// Otherwise this proves nothing about sleep mode
+			val log = shell("logcat -d").substringAfterLast(HELD_MARKER)
+			assertTrue("core config built for sleep mode",
+				log.contains("buildCustomFile: setting binding to localhost only"))
+		}
 
-		// VPN back: the core must start and use it
+		// VPN back: the core must start and use it (in sleep mode it starts,
+		// bound to 127.0.0.1)
 		assertEquals("tun interface name after reconnecting", tun, vpn.up())
 		waitForCoreUp(uid)
-		waitForTrafficThroughVpn(uid, "after the VPN came up")
+		if (!sleeping) {
+			waitForTrafficThroughVpn(uid, "after the VPN came up")
+		}
+	}
+
+	/** Waits up to 30 s for the default network to be mobile data */
+	private fun waitForMobileDefaultNetwork(): Boolean {
+		val cm = instr().targetContext.getSystemService(
+			android.content.Context.CONNECTIVITY_SERVICE)
+			as android.net.ConnectivityManager
+		val end = SystemClock.elapsedRealtime() + 30_000
+		while (SystemClock.elapsedRealtime() < end) {
+			val caps = cm.getNetworkCapabilities(cm.activeNetwork)
+			if (caps != null && caps.hasTransport(
+					android.net.NetworkCapabilities.TRANSPORT_CELLULAR)
+				&& !caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI)) {
+				return true
+			}
+			SystemClock.sleep(500)
+		}
+		return false
 	}
 
 	@After
@@ -169,6 +233,7 @@ class VpnKillSwitchTest {
 		vpn.down()
 		stopCoreService()
 		setAdbControl(adbControlWas)
+		setAllowCellData(allowCellDataWas)
 	}
 
 	@Throws(Exception::class)
@@ -273,6 +338,8 @@ class VpnKillSwitchTest {
 
 	companion object {
 		private const val TAG = "VpnKillSwitchTest"
+
+		private const val HELD_MARKER = "held start: starting the core"
 
 		/** VpnKillSwitch.PARAM_ENABLED */
 		const val VPN_KILL_SWITCH = "android.vpnKillSwitch"

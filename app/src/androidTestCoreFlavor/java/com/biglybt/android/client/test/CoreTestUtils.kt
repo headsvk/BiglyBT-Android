@@ -103,6 +103,21 @@ internal object CoreTestUtils {
 	}
 
 	/**
+	 * "Data transfer over mobile data plan". Off (the default), the core sleeps
+	 * (binds to 127.0.0.1) while the default network is mobile, which on CI's
+	 * emulator it is once the test VPN is down.
+	 *
+	 * @return the previous value
+	 */
+	@JvmStatic
+	fun setAllowCellData(on: Boolean): Boolean {
+		val prefs = BiglyBTApp.getAppPreferences().preferences
+		val was = prefs.getBoolean(CorePrefs.PREF_CORE_ALLOWCELLDATA, false)
+		prefs.put(CorePrefs.PREF_CORE_ALLOWCELLDATA, on)
+		return was
+	}
+
+	/**
 	 * Calls the adb control channel the way a developer would, with
 	 * "adb shell content call" (as the shell user).
 	 *

@@ -331,11 +331,25 @@ public class BiglyBTManager
 				BiglyBTApp.getContext());
 		COConfigurationManager.addAndFireParameterListeners(new String[] {
 			Connection.BCFG_ENFORCE_BIND_IP,
-			Connection.SCFG_BIND_IP
-		}, parameterName -> bindEnforcer.update(
-				COConfigurationManager.getBooleanParameter(
-						Connection.BCFG_ENFORCE_BIND_IP),
-				COConfigurationManager.getStringParameter(Connection.SCFG_BIND_IP)));
+			Connection.SCFG_BIND_IP,
+			PREFIX_USER + Connection.BCFG_ENFORCE_BIND_IP,
+			PREFIX_USER + Connection.SCFG_BIND_IP
+		}, parameterName -> {
+			boolean enforce = COConfigurationManager.getBooleanParameter(
+					Connection.BCFG_ENFORCE_BIND_IP);
+			String bindIP = COConfigurationManager.getStringParameter(
+					Connection.SCFG_BIND_IP);
+			// Sleeping, the active values are 127.0.0.1, which needs no OS-level
+			// backing; the user's kill switch still does: unbound sockets and
+			// system resolver DNS would otherwise use the real network
+			if (bindToLocalHost && COConfigurationManager.getBooleanParameter(
+					PREFIX_USER + Connection.BCFG_ENFORCE_BIND_IP, false)) {
+				enforce = true;
+				bindIP = COConfigurationManager.getStringParameter(
+						PREFIX_USER + Connection.SCFG_BIND_IP, "");
+			}
+			bindEnforcer.update(enforce, bindIP);
+		});
 
 		// The simple "VPN kill switch" setting keeps the above on the active VPN
 		new VpnKillSwitch(BiglyBTApp.getContext(), () -> bindToLocalHost).start();

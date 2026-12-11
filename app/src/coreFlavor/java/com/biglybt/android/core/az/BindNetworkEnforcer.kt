@@ -103,8 +103,9 @@ class BindNetworkEnforcer(context: Context) {
 	 * since this process started (e.g. the core starts while the VPN is down).
 	 * Nothing can be bound then, so system resolver DNS could leak; the caller
 	 * holds the core start instead. Returns once the process is bound, or
-	 * "Enforce Bind IP" is turned off, or Bind IP is loopback only (sleep mode,
-	 * which has no network to wait for).
+	 * "Enforce Bind IP" is turned off, or Bind IP is loopback only (sleep mode
+	 * without a user kill switch, which has no network to wait for; with one,
+	 * BiglyBTManager passes the user's Bind IP).
 	 *
 	 * @param waiting called with the Bind IP when waiting starts, and with null
 	 *          when it ends

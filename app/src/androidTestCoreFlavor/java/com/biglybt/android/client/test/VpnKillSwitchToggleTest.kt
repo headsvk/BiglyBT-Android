@@ -5,6 +5,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.biglybt.android.client.test.CoreTestUtils.adbConfigGet
 import com.biglybt.android.client.test.CoreTestUtils.adbConfigSet
 import com.biglybt.android.client.test.CoreTestUtils.setAdbControl
+import com.biglybt.android.client.test.CoreTestUtils.setAllowCellData
 import com.biglybt.android.client.test.CoreTestUtils.startCoreService
 import com.biglybt.android.client.test.CoreTestUtils.stopCoreService
 import com.biglybt.android.client.test.CoreTestUtils.waitFor
@@ -29,9 +30,12 @@ class VpnKillSwitchToggleTest {
 
 	private var adbControlWas = false
 
+	private var allowCellDataWas = false
+
 	@Before
 	fun setUp() {
 		adbControlWas = setAdbControl(true)
+		allowCellDataWas = setAllowCellData(true)
 	}
 
 	@After
@@ -39,6 +43,7 @@ class VpnKillSwitchToggleTest {
 		vpn.down()
 		stopCoreService()
 		setAdbControl(adbControlWas)
+		setAllowCellData(allowCellDataWas)
 	}
 
 	@Test
