@@ -45,9 +45,12 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v6
 
-      - name: Build debug and release APKs (core + FOSS)
+      - name: Build debug and release APKs (core + FOSS), remote-only release (noCore + FOSS)
         # Release goes through (partial) R8; building it catches shrinker breakage.
-        run: ./gradlew :app:testCoreFlavorFossFlavorDebugUnitTest assembleCoreFlavorFossFlavorDebug assembleCoreFlavorFossFlavorRelease assembleCoreFlavorFossFlavorDebugAndroidTest --stacktrace
+        run: ./gradlew :app:testCoreFlavorFossFlavorDebugUnitTest :app:testNoCoreFlavorFossFlavorDebugUnitTest assembleCoreFlavorFossFlavorDebug assembleCoreFlavorFossFlavorRelease assembleCoreFlavorFossFlavorDebugAndroidTest assembleNoCoreFlavorFossFlavorRelease assembleNoCoreFlavorFossFlavorDebug assembleNoCoreFlavorFossFlavorDebugAndroidTest --stacktrace
+
+      - name: Check the full and remote-only APKs install side by side
+        run: bash scripts/ci/check-apks.sh app/build/outputs/apk/coreFlavorFossFlavor/release/*.apk app/build/outputs/apk/noCoreFlavorFossFlavor/release/*.apk
 
       - uses: actions/upload-artifact@v7
         with:
@@ -72,14 +75,41 @@ jobs:
           # Only the emulator job needs it.
           retention-days: 3
 
+      - uses: actions/upload-artifact@v7
+        with:
+          # Remote-control-only app "BiglyBT Remote" (no torrent core), app id
+          # com.biglybt.android.client.remote, installs beside the full app.
+          # Debug-signed; for testing only.
+          name: biglybt-remote-noCoreFlavorFossFlavor-release
+          path: app/build/outputs/apk/noCoreFlavorFossFlavor/release/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - uses: actions/upload-artifact@v7
+        with:
+          # Only the emulator job needs these (RemoteClientTest).
+          name: biglybt-remote-noCoreFlavorFossFlavor-debug-and-androidTest
+          path: |
+            app/build/outputs/apk/noCoreFlavorFossFlavor/debug/*.apk
+            app/build/outputs/apk/androidTest/noCoreFlavorFossFlavor/debug/*.apk
+          if-no-files-found: error
+          retention-days: 3
+
   emulator:
-    # Runs the APKs built above on an Android emulator:
-    #  - scripts/ci/release-smoke.sh: release (R8) build starts cleanly, web UI
-    #    only on 127.0.0.1:9093
-    #  - app/src/androidTestCoreFlavor: VPN kill switch test
+    # Runs the APKs built above on Android emulators, two suites in parallel
+    # (scripts/ci/emulator-tests.sh):
+    #  - main: scripts/ci/release-smoke.sh (release build starts cleanly, web UI
+    #    only on 127.0.0.1:9093); the remote-only app's release smoke test and
+    #    RemoteClientTest against that core; app/src/androidTestCoreFlavor
+    #    except the kill switch
+    #  - killswitch: VpnKillSwitchTest (the slow one, ~4 min of leak windows)
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [main, killswitch]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -87,7 +117,7 @@ jobs:
 
       - uses: actions/download-artifact@v8
         with:
-          pattern: biglybt-coreFlavorFossFlavor-*
+          pattern: biglybt-*
           path: apks
 
       - name: Enable KVM
@@ -104,14 +134,15 @@ jobs:
           arch: x86_64
           disable-animations: true
           emulator-options: -no-window -no-snapshot -noaudio -no-boot-anim -gpu swiftshader_indirect
-          script: bash scripts/ci/emulator-tests.sh apks
+          script: bash scripts/ci/emulator-tests.sh apks ${{ matrix.suite }}
 
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: emulator-test-logs
+          name: emulator-test-logs-${{ matrix.suite }}
           path: |
             release-smoke-logcat.txt
+            remote-release-logcat.txt
             instrumentation-*.txt
           if-no-files-found: ignore
           retention-days: 14
