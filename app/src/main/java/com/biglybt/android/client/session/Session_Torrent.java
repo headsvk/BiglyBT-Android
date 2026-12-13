@@ -37,6 +37,7 @@ import com.biglybt.android.client.AppCompatActivityM.PermissionRequestResults;
 import com.biglybt.android.client.AppCompatActivityM.PermissionResultHandler;
 import com.biglybt.android.client.activity.TorrentOpenOptionsActivity;
 import com.biglybt.android.client.rpc.*;
+import com.biglybt.android.util.BindNetworks;
 import com.biglybt.android.util.FileUtils;
 import com.biglybt.android.util.MapUtils;
 import com.biglybt.android.widget.CustomToast;
@@ -967,11 +968,25 @@ public class Session_Torrent
 		public void torrentAddFailed(String message) {
 			try {
 				if (url != null && url.startsWith(AndroidUtils.HTTP)) {
+					// The core couldn't download it, so try from here. With the VPN
+					// kill switch on, only through the kill switch's network (the
+					// core may have failed because the VPN is down)
+					android.net.Network via = null;
+					if (session.getRemoteProfile().getRemoteType() == RemoteProfile.TYPE_CORE) {
+						BindNetworks.Route route = BindNetworks.killSwitchRoute(activity);
+						if (route.isBlocked()) {
+							AndroidUtilsUI.showDialog(activity, R.string.add_torrent,
+									R.string.torrent_url_bind_network_down, message, url,
+									route.bindIP);
+							return;
+						}
+						via = route.network;
+					}
 					ByteArrayOutputStream bab = new ByteArrayOutputStream(32 * 1024);
 
 					boolean ok = AndroidUtils.readURL(url, bab, new byte[] {
 						'd'
-					});
+					}, via);
 					byte[] bytes = bab.toByteArray();
 					if (ok) {
 						final String metainfo = Base64Encode.encodeToString(bytes, 0,

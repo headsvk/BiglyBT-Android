@@ -28,17 +28,17 @@ public class KillSwitchTestVpnController
 		}
 	};
 
-	@Override
-	public void onCreate() {
-		super.onCreate();
-		bindService(
-				new Intent(KillSwitchTestVpnService.ACTION_TEST_BIND).setClass(this,
-						KillSwitchTestVpnService.class),
-				vpnConn, BIND_AUTO_CREATE);
-	}
-
+	/**
+	 * Binding with action {@link KillSwitchTestVpnService#ACTION_TEST_BIND_EXCLUDING_APP}
+	 * brings up a VPN that excludes BiglyBT
+	 */
 	@Override
 	public IBinder onBind(Intent intent) {
+		String action = KillSwitchTestVpnService.ACTION_TEST_BIND_EXCLUDING_APP.equals(
+				intent.getAction()) ? intent.getAction()
+						: KillSwitchTestVpnService.ACTION_TEST_BIND;
+		bindService(new Intent(action).setClass(this,
+				KillSwitchTestVpnService.class), vpnConn, BIND_AUTO_CREATE);
 		return new Binder();
 	}
 

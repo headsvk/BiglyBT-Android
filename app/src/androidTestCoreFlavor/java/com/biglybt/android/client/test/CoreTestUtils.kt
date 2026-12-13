@@ -175,7 +175,8 @@ internal object CoreTestUtils {
 		}
 	}
 
-	private fun serviceIntent(action: String): Intent {
+	@JvmStatic
+	fun serviceIntent(action: String): Intent {
 		return Intent(action).setComponent(
 			ComponentName.unflattenFromString(SERVICE))
 	}
@@ -275,12 +276,23 @@ internal object CoreTestUtils {
 	 */
 	@JvmStatic
 	@JvmOverloads
-	fun uidNetworkTxBytes(uid: Int, tag: Int? = null): Long {
+	fun uidNetworkTxBytes(uid: Int, tag: Int? = null): Long =
+		uidNetworkTx(uid, tag)[0]
+
+	/** Packets the uid has sent on real networks, as [uidNetworkTxBytes] */
+	@JvmStatic
+	@JvmOverloads
+	fun uidNetworkTxPackets(uid: Int, tag: Int? = null): Long =
+		uidNetworkTx(uid, tag)[1]
+
+	/** [bytes, packets] */
+	private fun uidNetworkTx(uid: Int, tag: Int?): LongArray {
 		shell("dumpsys netstats --poll")
 		val nsm = instr().targetContext.getSystemService(
 			NetworkStatsManager::class.java)
 		val end = System.currentTimeMillis() + 24 * 3600 * 1000L
 		var total = 0L
+		var packets = 0L
 		for (type in intArrayOf(
 			ConnectivityManager.TYPE_MOBILE,
 			// queryDetailsForUid supports only these two
@@ -295,6 +307,7 @@ internal object CoreTestUtils {
 					while (ns.hasNextBucket()) {
 						ns.getNextBucket(b)
 						total += b.txBytes
+						packets += b.txPackets
 					}
 				}
 			} catch (e: Exception) {
@@ -302,7 +315,7 @@ internal object CoreTestUtils {
 					+ type, e)
 			}
 		}
-		return total
+		return longArrayOf(total, packets)
 	}
 
 	/** /proc/net hex form of an IPv4 address, e.g. 10.66.0.2 -> 0200420A */

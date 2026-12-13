@@ -3,6 +3,9 @@ package com.biglybt.android.client.test
 import android.os.Process
 import android.os.SystemClock
 import android.util.Log
+import androidx.core.content.ContextCompat
+import com.biglybt.android.util.BindNetworks
+import com.biglybt.android.util.KillSwitchOkHttp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.biglybt.android.client.test.CoreTestUtils.APP_PKG
 import com.biglybt.android.client.test.CoreTestUtils.TAG_SYSTEM_DNS
@@ -10,6 +13,7 @@ import com.biglybt.android.client.test.CoreTestUtils.adbConfigGet
 import com.biglybt.android.client.test.CoreTestUtils.adbConfigSet
 import com.biglybt.android.client.test.CoreTestUtils.instr
 import com.biglybt.android.client.test.CoreTestUtils.procHex
+import com.biglybt.android.client.test.CoreTestUtils.serviceIntent
 import com.biglybt.android.client.test.CoreTestUtils.setAdbControl
 import com.biglybt.android.client.test.CoreTestUtils.setAllowCellData
 import com.biglybt.android.client.test.CoreTestUtils.shell
@@ -18,6 +22,7 @@ import com.biglybt.android.client.test.CoreTestUtils.splitWhitespace
 import com.biglybt.android.client.test.CoreTestUtils.startCoreService
 import com.biglybt.android.client.test.CoreTestUtils.stopCoreService
 import com.biglybt.android.client.test.CoreTestUtils.uidNetworkTxBytes
+import com.biglybt.android.client.test.CoreTestUtils.uidNetworkTxPackets
 import com.biglybt.android.client.test.CoreTestUtils.waitFor
 import com.biglybt.android.client.test.CoreTestUtils.waitForCoreUp
 import org.junit.After
@@ -84,6 +89,198 @@ class VpnKillSwitchTest {
 			+ " bytes). If this fails the leak measurement is not working.",
 			leaked > 0)
 	}
+
+	/**
+	 * The kill switch is turned on in Full Settings (Bind IP, then Enforce
+	 * Bind IP) while the core runs and the VPN is down. There is no network to
+	 * bind the process to, so the core must restart into the start hold
+	 * (BindNetworkEnforcer.whenUnboundWhileRunning) and send nothing. Then the
+	 * notification's "Turn off kill switch" lets it start.
+	 */
+	@Test
+	@Throws(Exception::class)
+	fun enforceBindIp_turnedOnWhileVpnDown_restartsIntoHold() {
+		val uid = Process.myUid()
+		shell("appops set " + instr().context.packageName + " ACTIVATE_VPN allow")
+		shell("appops set $APP_PKG GET_USAGE_STATS allow")
+
+		// VPN up for the start: an earlier test may have left a kill switch on
+		stopCoreService()
+		val tun = vpn.up()
+		startCoreService()
+		waitForCoreUp(uid)
+		adbConfigSet(VPN_KILL_SWITCH, "false")
+		adbConfigSet("Enforce Bind IP", "false")
+		adbConfigSet("Bind IP", "")
+		vpn.down()
+		waitFor("tun interface to disappear", 30_000) { TestVpn.tunName() == null }
+
+		val pid = corePid()
+		adbConfigSet("Bind IP", tun)
+		// (Bind IP without Enforce: no kill switch yet, the core may use Wi-Fi)
+		adbConfigSet("Enforce Bind IP", "true")
+		// From here on: the old core shuts down (unbound process, its sockets on
+		// 127.0.0.1), the new one is held
+		val switchedOn = uidNetworkTxBytes(uid)
+		val switchedOnPackets = uidNetworkTxPackets(uid)
+		val switchedOnDns = uidNetworkTxBytes(uid, TAG_SYSTEM_DNS)
+		waitFor("core restarted into the start hold", 60_000) {
+			val now = corePid()
+			now.isNotEmpty() && now != pid
+				&& shell("logcat -d --pid=$now -s BindNetEnforcer").contains("Holding core start")
+		}
+		val heldStart = uidNetworkTxBytes(uid)
+		val shutdownPackets = uidNetworkTxPackets(uid) - switchedOnPackets
+		val shutdownDns = uidNetworkTxBytes(uid, TAG_SYSTEM_DNS) - switchedOnDns
+		SystemClock.sleep(HELD_WINDOW_MS / 2)
+		val held = uidNetworkTxBytes(uid) - heldStart
+		val shutdown = heldStart - switchedOn
+		Log.i(TAG, "turned on while VPN down: " + shutdown + " bytes in "
+			+ shutdownPackets + " packets (DNS " + shutdownDns
+			+ ") while the old core shut down, " + held + " while held")
+		assertTrue("Core started (web UI listening) although the VPN is down",
+			!webUiListening(uid))
+		assertEquals("Bytes sent by BiglyBT while held", 0L, held)
+		// While the old core shuts down, the connections it opened over Wi-Fi
+		// before Enforce was on get closed: TCP FIN/RST, headers only (at most
+		// 60 bytes a packet: IPv6 + TCP, or IPv4 + TCP with options). No new
+		// lookups or data.
+		assertEquals("DNS while the old core shut down", 0L, shutdownDns)
+		assertTrue("Data sent while the old core shut down: " + shutdown
+			+ " bytes in " + shutdownPackets + " packets",
+			shutdown <= shutdownPackets * 60)
+
+		// The notification's escape: the core starts without the kill switch
+		ContextCompat.startForegroundService(instr().targetContext,
+			serviceIntent("com.biglybt.android.client.KILL_SWITCH_OFF"))
+		waitForCoreUp(uid)
+		assertEquals("Enforce Bind IP after Turn off kill switch", "0",
+			adbConfigGet("Enforce Bind IP"))
+	}
+
+	/**
+	 * The VPN app excludes BiglyBT (split tunneling): its tun is up, but
+	 * BiglyBT's traffic isn't routed into it, and Android refuses to bind the
+	 * process to it. With the kill switch on, nothing may go out on the real
+	 * networks: neither when the VPN reconnects that way mid-session, nor at a
+	 * core start.
+	 */
+	@Test
+	@Throws(Exception::class)
+	fun enforceBindIp_vpnExcludesBiglyBT_noTraffic() {
+		val uid = Process.myUid()
+		shell("appops set " + instr().context.packageName + " ACTIVATE_VPN allow")
+		shell("appops set $APP_PKG GET_USAGE_STATS allow")
+
+		stopCoreService()
+		val tun = vpn.up()
+		startCoreService()
+		waitForCoreUp(uid)
+		adbConfigSet(VPN_KILL_SWITCH, "false")
+		adbConfigSet(VPN_KILL_SWITCH, "true")
+		waitFor("VPN kill switch setting to set Bind IP", 10_000) {
+			adbConfigGet("Bind IP") == tun
+		}
+		waitForTrafficThroughVpn(uid, "before the VPN excluded BiglyBT")
+
+		// Mid-session: the VPN reconnects, now excluding BiglyBT
+		vpn.down()
+		waitFor("tun interface to disappear", 30_000) { TestVpn.tunName() == null }
+		val runningStart = uidNetworkTxBytes(uid)
+		assertEquals("tun name with the excluding VPN", tun, vpn.up(excludeApp = true))
+		val tunHex = procHex(KillSwitchTestVpnService.TUN_IPV4)
+		val onTun = java.util.LinkedHashSet<String>()
+		val end = SystemClock.elapsedRealtime() + LEAK_WINDOW_MS
+		while (SystemClock.elapsedRealtime() < end) {
+			SystemClock.sleep(1_000)
+			for (l in sockets(uid, "tcp", "tcp6", "udp", "udp6")) {
+				val f = splitWhitespace(l)
+				if (f[2].contains("$tunHex:") && !f[3].matches(Regex("[0:]+"))) {
+					onTun.add(f[0] + " " + f[2] + " -> " + f[3])
+				}
+			}
+		}
+		val leakedRunning = uidNetworkTxBytes(uid) - runningStart
+		Log.i(TAG, "excluding VPN, running: leaked=" + leakedRunning
+			+ "; sockets on the tun address with a peer:\n" + onTun.joinToString("\n"))
+
+		// Core start with the excluding VPN up
+		stopCoreService()
+		val heldStart = uidNetworkTxBytes(uid)
+		startCoreService()
+		waitFor("core service process", 30_000) { corePid().isNotEmpty() }
+		SystemClock.sleep(HELD_WINDOW_MS)
+		val leakedStart = uidNetworkTxBytes(uid) - heldStart
+		val started = webUiListening(uid)
+		// The notification says why: the VPN doesn't include BiglyBT
+		val hint = shell("logcat -d --pid=" + corePid() + " -s BindNetEnforcer")
+			.contains("split tunneling")
+		Log.i(TAG, "excluding VPN, core start: leaked=" + leakedStart
+			+ ", core started=" + started)
+
+		assertEquals("Bytes sent while the VPN excludes BiglyBT (running)", 0L,
+			leakedRunning)
+		assertEquals("Bytes sent while the VPN excludes BiglyBT (core start)", 0L,
+			leakedStart)
+		assertTrue("Core start not held although the VPN excludes BiglyBT", !started)
+		assertTrue("No split tunneling hint while held", hint)
+	}
+
+	/**
+	 * The UI process' own internet traffic (a .torrent URL the core couldn't
+	 * download, icons) follows the kill switch: through the VPN while it's up,
+	 * nothing while it's down (BindNetworks.killSwitchRoute, KillSwitchOkHttp).
+	 * This test runs in the UI process.
+	 */
+	@Test
+	@Throws(Exception::class)
+	fun uiProcessTraffic_followsKillSwitch() {
+		val uid = Process.myUid()
+		val ctx = instr().targetContext
+		shell("appops set " + instr().context.packageName + " ACTIVATE_VPN allow")
+		shell("appops set $APP_PKG GET_USAGE_STATS allow")
+
+		stopCoreService()
+		val tun = vpn.up()
+		startCoreService()
+		waitForCoreUp(uid)
+		adbConfigSet(VPN_KILL_SWITCH, "false")
+		adbConfigSet(VPN_KILL_SWITCH, "true")
+		// The core copies the user's kill switch to the app preferences
+		waitFor("kill switch in the app preferences", 15_000) {
+			BindNetworks.userEnforcedBind()?.contentEquals(arrayOf(tun)) == true
+		}
+		val up = BindNetworks.killSwitchRoute(ctx)
+		val cm = ctx.getSystemService(android.net.ConnectivityManager::class.java)
+		assertEquals("route's network with the VPN up", tun,
+			up.network?.let { cm.getLinkProperties(it)?.interfaceName })
+
+		vpn.down()
+		waitFor("tun interface to disappear", 30_000) { TestVpn.tunName() == null }
+		waitFor("route blocked with the VPN down", 15_000) {
+			BindNetworks.killSwitchRoute(ctx).isBlocked
+		}
+		val client = KillSwitchOkHttp.apply(ctx, okhttp3.OkHttpClient.Builder()).build()
+		val netStart = uidNetworkTxBytes(uid)
+		var failed = false
+		try {
+			client.newCall(okhttp3.Request.Builder().url("http://example.com/").build())
+				.execute().close()
+		} catch (e: java.io.IOException) {
+			failed = true
+			Log.i(TAG, "UI request with the VPN down: $e")
+		}
+		assertTrue("UI request succeeded although the VPN is down", failed)
+		assertEquals("Bytes sent by the UI request", 0L, uidNetworkTxBytes(uid) - netStart)
+	}
+
+	private fun corePid(): String = shell("pidof $APP_PKG:core_service").trim()
+
+	private fun webUiListening(uid: Int): Boolean =
+		sockets(uid, "tcp", "tcp6").any { l ->
+			val f = splitWhitespace(l)
+			f[2].endsWith(":2385") && f[4] == "0A"
+		}
 
 	/**
 	 * The core starts while the VPN is already down (e.g. after a reboot, or
@@ -282,6 +479,11 @@ class VpnKillSwitchTest {
 
 		// Sanity: BiglyBT is active and talks through the VPN
 		waitForTrafficThroughVpn(uid, "before the VPN dropped")
+		if (enforce) {
+			// Nothing listens on the LAN either (UPnP SSDP and LAN instance
+			// discovery used to bind their control sockets to every IPv4 address)
+			assertNoSocketsOffBind(uid, "with the VPN up")
+		}
 
 		vpn.down()
 		waitFor("tun interface to disappear", 30_000) { TestVpn.tunName() == null }
@@ -326,6 +528,7 @@ class VpnKillSwitchTest {
 		Log.i(TAG, "enforce=" + enforce + " leaked=" + leaked + "; sockets:\n"
 			+ socks.joinToString("\n"))
 		if (enforce) {
+			assertNoSocketsOffBind(uid, "after the VPN dropped")
 			// The kill switch must not stay stuck: once the VPN is back, BiglyBT
 			// has to use it again (the process binding moves to the new VPN
 			// network, the core rebinds from 127.0.0.1 to the tun address)
@@ -352,6 +555,24 @@ class VpnKillSwitchTest {
 
 		/** How long to watch a held core start */
 		private const val HELD_WINDOW_MS = 60_000L
+
+		/**
+		 * Fails if one of BiglyBT's sockets is bound to an address other than the
+		 * tun address, loopback or the wildcard address, such as the Wi-Fi
+		 * address. Wildcard sockets are left to the leak measurement.
+		 */
+		private fun assertNoSocketsOffBind(uid: Int, `when`: String) {
+			val tunHex = procHex(KillSwitchTestVpnService.TUN_IPV4)
+			val off = sockets(uid, "tcp", "tcp6", "udp", "udp6").filter { l ->
+				val local = splitWhitespace(l)[2].substringBefore(':')
+				!(local.matches(Regex("0+"))
+					|| local.endsWith(tunHex)
+					|| local.endsWith("0100007F")
+					|| local == "00000000000000000000000001000000")
+			}
+			assertTrue("BiglyBT sockets bound to a non-VPN address $`when`:\n"
+				+ off.joinToString("\n"), off.isEmpty())
+		}
 
 		/**
 		 * Waits until one of BiglyBT's sockets is bound to the tun address and has

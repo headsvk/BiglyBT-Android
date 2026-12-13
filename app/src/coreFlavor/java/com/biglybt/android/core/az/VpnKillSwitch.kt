@@ -23,6 +23,7 @@ import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
 import android.util.Log
+import com.biglybt.android.util.BindNetworks
 import com.biglybt.core.config.COConfigurationManager
 import com.biglybt.core.config.ConfigKeys.Connection
 
@@ -92,6 +93,14 @@ class VpnKillSwitch(context: Context, private val isSleeping: () -> Boolean) {
 			COConfigurationManager.setParameter(PREV_ENFORCE, userBool(Connection.BCFG_ENFORCE_BIND_IP))
 			COConfigurationManager.setParameter(PREV_CHECK, userBool(Connection.BCFG_CHECK_BIND_IP_ON_START))
 			COConfigurationManager.setParameter(PREV_BIND_IP, userString(Connection.SCFG_BIND_IP))
+			// No VPN known (e.g. turned on over ADB control with the VPN down):
+			// never leave Enforce on with an empty Bind IP, which the core treats
+			// as 127.0.0.1 but which has no network to hold the process to. A VPN
+			// interface name fails closed until follow() sees the real one.
+			val tokens = BindNetworks.parse(userString(Connection.SCFG_BIND_IP))
+			if (vpns.isEmpty() && (tokens == null || tokens.all { BindNetworks.isLoopback(it) })) {
+				setUser(Connection.SCFG_BIND_IP, PLACEHOLDER_INTERFACE)
+			}
 			setUser(Connection.BCFG_ENFORCE_BIND_IP, true)
 			setUser(Connection.BCFG_CHECK_BIND_IP_ON_START, true)
 			Log.i(TAG, "on; VPN interfaces up: ${vpns.values}")
@@ -154,5 +163,25 @@ class VpnKillSwitch(context: Context, private val isSleeping: () -> Boolean) {
 		private const val PREV_ENFORCE = "android.vpnKillSwitch.prev.enforce"
 		private const val PREV_CHECK = "android.vpnKillSwitch.prev.checkOnStart"
 		private const val PREV_BIND_IP = "android.vpnKillSwitch.prev.bindIP"
+
+		/** Bind IP while no VPN has been seen: the usual VPN interface name */
+		private const val PLACEHOLDER_INTERFACE = "tun0"
+
+		/**
+		 * Turns the kill switch off, the simple setting and a hand-set "Enforce
+		 * Bind IP", e.g. from the "waiting for the VPN" notification while the
+		 * core start is held (BindNetworkEnforcer lets it start). Bind IP is
+		 * kept; without Enforce it no longer blocks anything.
+		 */
+		@JvmStatic
+		fun turnOff() {
+			Log.i(TAG, "turned off from the notification")
+			// The toggle's listener puts back the values from before it was on...
+			COConfigurationManager.setParameter(PARAM_ENABLED, false)
+			// ... which may be a hand-set kill switch
+			COConfigurationManager.setParameter(Connection.BCFG_ENFORCE_BIND_IP, false)
+			COConfigurationManager.setParameter(USER + Connection.BCFG_ENFORCE_BIND_IP, false)
+			COConfigurationManager.save()
+		}
 	}
 }

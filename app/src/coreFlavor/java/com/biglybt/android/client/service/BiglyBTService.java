@@ -37,6 +37,7 @@ import com.biglybt.android.client.*;
 import com.biglybt.android.client.CorePrefs.CorePrefsChangedListener;
 import com.biglybt.android.client.activity.IntentHandler;
 import com.biglybt.android.core.az.BiglyBTManager;
+import com.biglybt.android.core.az.VpnKillSwitch;
 import com.biglybt.android.util.NetworkState;
 import com.biglybt.android.util.NetworkState.NetworkStateListener;
 import com.biglybt.core.*;
@@ -159,6 +160,8 @@ public class BiglyBTService
 	private static final String INTENT_ACTION_PAUSE = "com.biglybt.android.client.PAUSE_TORRENTS";
 
 	private static final String INTENT_ACTION_RESUME = "com.biglybt.android.client.RESUME_TORRENTS";
+
+	private static final String INTENT_ACTION_KILL_SWITCH_OFF = "com.biglybt.android.client.KILL_SWITCH_OFF";
 
 	private static final String WIFI_LOCK_TAG = "biglybt power lock";
 
@@ -804,9 +807,27 @@ public class BiglyBTService
 	@Nullable
 	private volatile String waitingForBindNetwork;
 
-	public void setWaitingForBindNetwork(@Nullable String bindIP) {
+	/**
+	 * While waiting: the bind interface is up, but the VPN doesn't route this
+	 * app (split tunneling)
+	 */
+	private volatile boolean bindNetworkNotRouted;
+
+	public void setWaitingForBindNetwork(@Nullable String bindIP,
+			boolean notRouted) {
 		waitingForBindNetwork = bindIP;
+		bindNetworkNotRouted = notRouted;
 		updateNotification();
+	}
+
+	/**
+	 * "Enforce Bind IP" was turned on (or Bind IP changed) while the core runs
+	 * and that network is down. Restart, so the new core's start is held until
+	 * the network is up (BindNetworkEnforcer.awaitBindNetwork).
+	 */
+	public void restartForBindNetwork() {
+		logw("Kill switch on and its network down: restarting the core");
+		sendRestartServiceIntent();
 	}
 
 	@Thunk
@@ -1313,6 +1334,14 @@ public class BiglyBTService
 				stopSelfAndNotify();
 				break;
 
+			case INTENT_ACTION_KILL_SWITCH_OFF:
+				// Only offered while the core start is held for the bind network.
+				// Not synchronized: startCore holds the lock while held
+				if (waitingForBindNetwork != null) {
+					VpnKillSwitch.turnOff();
+				}
+				break;
+
 			case INTENT_ACTION_RESUME:
 				if (CorePrefs.DEBUG_CORE) {
 					logd("onStartCommand: Resume");
@@ -1391,6 +1420,13 @@ public class BiglyBTService
 				}
 			}
 
+			if (waitingForBindNetwork != null) {
+				builder.addAction(R.drawable.ic_power_settings_new_white_24dp,
+						resources.getString(R.string.core_noti_kill_switch_off_button),
+						BiglyCoreFlavorUtils.getServicePendingIntent(this,
+								INTENT_ACTION_KILL_SWITCH_OFF));
+			}
+
 			if (CorePrefs.DEBUG_CORE) {
 				builder.addAction(R.drawable.ic_notification_restart, "Restart",
 						BiglyCoreFlavorUtils.getRestartServiceIntent(this));
@@ -1404,8 +1440,9 @@ public class BiglyBTService
 					: R.string.core_noti_stopping;
 			subTitle = resources.getString(id);
 		} else if (waitingForBindNetwork != null) {
-			subTitle = resources.getString(R.string.core_noti_waiting_bind,
-					waitingForBindNetwork);
+			subTitle = resources.getString(bindNetworkNotRouted
+					? R.string.core_noti_waiting_bind_not_routed
+					: R.string.core_noti_waiting_bind, waitingForBindNetwork);
 		} else {
 			if (biglyBTManager != null && biglyBTManager.isBindToLocalHost()) {
 				subTitle = resources.getString(

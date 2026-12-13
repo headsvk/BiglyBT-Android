@@ -446,6 +446,10 @@ public class BiglyBTManager
 
 		coreInit();
 
+		// Kill switch turned on (or Bind IP changed) later, while its network is
+		// down: nothing to bind the process to, so restart into the hold above
+		bindEnforcer.whenUnboundWhileRunning(service::restartForBindNetwork);
+
 		// state might have changed from preInit to postInit core
 		updateBindToLocalHost();
 	}

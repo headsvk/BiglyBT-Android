@@ -59,6 +59,15 @@ class BindNetworkEnforcer(context: Context) {
 	private var started = false
 
 	/**
+	 * Called (once) if, while the core runs, "Enforce Bind IP" asks for a
+	 * network that isn't up and the process isn't bound yet: nothing to bind
+	 * to, and the core start hold is over. See [whenUnboundWhileRunning].
+	 */
+	private var onUnboundWhileRunning: Runnable? = null
+
+	private var reportedUnbound = false
+
+	/**
 	 * @param enforce "Enforce Bind IP"
 	 * @param bindIP "Bind IP": interface names and/or addresses, separated by
 	 *          ';' (or ',' / whitespace)
@@ -107,40 +116,98 @@ class BindNetworkEnforcer(context: Context) {
 	 * without a user kill switch, which has no network to wait for; with one,
 	 * BiglyBTManager passes the user's Bind IP).
 	 *
-	 * @param waiting called with the Bind IP when waiting starts, and with null
-	 *          when it ends
+	 * @param waiting called with the Bind IP when waiting starts (and again
+	 *          when notRouted changes), and with null when it ends
 	 */
 	@Synchronized
 	@Throws(InterruptedException::class)
 	fun awaitBindNetwork(waiting: WaitListener) {
 		var waited = false
+		var notRouted = false
 		try {
 			while (mustWait()) {
+				val what = bindTokens!!.joinToString(";")
 				if (!waited) {
 					waited = true
-					val what = bindTokens!!.joinToString(";")
 					Log.w(TAG, "Holding core start until $what is up")
-					waiting.onWaiting(what)
+					waiting.onWaiting(what, false)
 				}
-				(this as Object).wait()
+				val hidden = bindInterfaceHidden()
+				if (hidden != notRouted) {
+					notRouted = hidden
+					if (hidden) {
+						Log.w(TAG, "$what is up but this app has no network for it: "
+							+ "the VPN doesn't include BiglyBT (split tunneling?)")
+					}
+					waiting.onWaiting(what, hidden)
+				}
+				// Interfaces have no callback: check now and then
+				(this as Object).wait(10_000)
 			}
 		} finally {
 			if (waited) {
 				Log.i(TAG, "Bind network wait over; bound to $bound")
-				waiting.onWaiting(null)
+				waiting.onWaiting(null, false)
 			}
 		}
 	}
 
 	fun interface WaitListener {
-		fun onWaiting(bindIP: String?)
+		/**
+		 * @param notRouted the interface exists, but Android shows this app no
+		 *          network for it: a VPN that excludes the app (split tunneling)
+		 */
+		fun onWaiting(bindIP: String?, notRouted: Boolean)
+	}
+
+	/**
+	 * A Bind IP interface (or address) is up although no network this app can
+	 * see has it. Android hides a VPN from the apps it doesn't route.
+	 */
+	private fun bindInterfaceHidden(): Boolean {
+		val tokens = bindTokens ?: return false
+		for (token in tokens) {
+			if (BindNetworks.isLoopback(token)) {
+				continue
+			}
+			try {
+				val ni = java.net.NetworkInterface.getByName(token)
+				if (ni != null && ni.isUp) {
+					return true
+				}
+				// Literal addresses only: a name would mean a DNS lookup
+				if (token.firstOrNull()?.let { it.isDigit() || it == ':' } == true
+					&& java.net.NetworkInterface.getByInetAddress(
+						java.net.InetAddress.getByName(token)) != null) {
+					return true
+				}
+			} catch (ignore: Exception) {
+			}
+		}
+		return false
+	}
+
+	/**
+	 * Once the core runs: [listener] is called (on its own thread, once) when
+	 * "Enforce Bind IP" is turned on, or Bind IP changed, while that network is
+	 * down and the process was never bound. The core's own sockets are on
+	 * 127.0.0.1 then, but system resolver DNS and unbound sockets (HTTP) could
+	 * use another network; the caller restarts the core so that its start is
+	 * held ([awaitBindNetwork]).
+	 */
+	@Synchronized
+	fun whenUnboundWhileRunning(listener: Runnable) {
+		onUnboundWhileRunning = listener
+		reevaluate()
 	}
 
 	private fun mustWait(): Boolean {
-		val tokens = bindTokens
-		if (tokens == null || bound != null) {
-			return false
-		}
+		return bound == null && needsNetwork()
+	}
+
+	/** Enforcing a Bind IP that isn't loopback only */
+	private fun needsNetwork(): Boolean {
+		val tokens = bindTokens ?: return false
 		for (token in tokens) {
 			if (!BindNetworks.isLoopback(token)) {
 				return true
@@ -192,6 +259,14 @@ class BindNetworkEnforcer(context: Context) {
 			warnedNotUp = true
 			Log.w(TAG, "Bind network for " + tokens.joinToString(";")
 				+ " not up yet; process not bound")
+		}
+		val listener = onUnboundWhileRunning
+		if (bound == null && listener != null && !reportedUnbound
+			&& needsNetwork()) {
+			reportedUnbound = true
+			Log.w(TAG, "Enforce Bind IP " + tokens.joinToString(";")
+				+ " while the core runs and that network is down: restarting the core")
+			Thread(listener, "BindNetUnbound").start()
 		}
 	}
 

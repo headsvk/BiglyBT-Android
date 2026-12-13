@@ -480,9 +480,20 @@ public class AndroidUtils
 	public static boolean readURL(String uri, @NonNull ByteArrayOutputStream bab,
 			@NonNull byte[] startsWith)
 			throws IllegalArgumentException {
+		return readURL(uri, bab, startsWith, null);
+	}
+
+	/**
+	 * @param via network to use (its sockets and DNS), or null for the default
+	 */
+	public static boolean readURL(String uri, @NonNull ByteArrayOutputStream bab,
+			@NonNull byte[] startsWith, @Nullable android.net.Network via)
+			throws IllegalArgumentException {
 
 		try {
-			URLConnection cn = new URL(uri).openConnection();
+			URL url = new URL(uri);
+			URLConnection cn = via == null ? url.openConnection()
+					: via.openConnection(url);
 			if (cn == null) {
 				return false;
 			}

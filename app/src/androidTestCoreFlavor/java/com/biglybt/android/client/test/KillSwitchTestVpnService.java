@@ -28,6 +28,20 @@ public class KillSwitchTestVpnService
 {
 	static final String ACTION_TEST_BIND = "com.biglybt.android.client.test.KILL_SWITCH_VPN";
 
+	/**
+	 * Like {@link #ACTION_TEST_BIND}, but the VPN excludes BiglyBT (as a VPN
+	 * app's split tunneling would): the tun is up, BiglyBT's traffic isn't
+	 * routed into it
+	 */
+	static final String ACTION_TEST_BIND_EXCLUDING_APP = "com.biglybt.android.client.test.KILL_SWITCH_VPN_EXCLUDING_APP";
+
+	static final String APP_PKG = "com.biglybt.android.client";
+
+	private static boolean isTestBind(Intent intent) {
+		return ACTION_TEST_BIND.equals(intent.getAction())
+				|| ACTION_TEST_BIND_EXCLUDING_APP.equals(intent.getAction());
+	}
+
 	static final String TUN_IPV4 = "10.66.0.2";
 
 	private static final String TAG = "KillSwitchVpn";
@@ -38,16 +52,16 @@ public class KillSwitchTestVpnService
 
 	@Override
 	public IBinder onBind(Intent intent) {
-		if (!ACTION_TEST_BIND.equals(intent.getAction())) {
+		if (!isTestBind(intent)) {
 			return super.onBind(intent);
 		}
-		up();
+		up(ACTION_TEST_BIND_EXCLUDING_APP.equals(intent.getAction()));
 		return new Binder();
 	}
 
 	@Override
 	public boolean onUnbind(Intent intent) {
-		if (ACTION_TEST_BIND.equals(intent.getAction())) {
+		if (isTestBind(intent)) {
 			down();
 			stopSelf();
 		}
@@ -66,7 +80,7 @@ public class KillSwitchTestVpnService
 		super.onDestroy();
 	}
 
-	private synchronized void up() {
+	private synchronized void up(boolean excludeApp) {
 		if (tun != null) {
 			return;
 		}
@@ -77,10 +91,20 @@ public class KillSwitchTestVpnService
 			Log.e(TAG, "VPN needs user consent: appops ACTIVATE_VPN not granted");
 			return;
 		}
-		tun = new Builder().setSession("BiglyBT kill switch test").addAddress(
+		Builder builder = new Builder().setSession("BiglyBT kill switch test").addAddress(
 				TUN_IPV4, 32).addRoute("0.0.0.0", 0).addAddress("fd66::2",
 						128).addRoute("::", 0).addDnsServer("10.66.0.1").setBlocking(
-								true).establish();
+								true);
+		if (excludeApp) {
+			try {
+				builder.addDisallowedApplication(APP_PKG);
+			} catch (android.content.pm.PackageManager.NameNotFoundException e) {
+				Log.e(TAG, "addDisallowedApplication", e);
+				return;
+			}
+		}
+		tun = builder.establish();
+		Log.i(TAG, "up, excluding BiglyBT: " + excludeApp);
 		if (tun == null) {
 			Log.e(TAG, "establish() returned null");
 			return;

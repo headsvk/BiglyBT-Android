@@ -2,10 +2,12 @@ package com.biglybt.android.client.test
 
 import android.os.Process
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.biglybt.android.client.test.CoreTestUtils.APP_PKG
 import com.biglybt.android.client.test.CoreTestUtils.adbConfigGet
 import com.biglybt.android.client.test.CoreTestUtils.adbConfigSet
 import com.biglybt.android.client.test.CoreTestUtils.setAdbControl
 import com.biglybt.android.client.test.CoreTestUtils.setAllowCellData
+import com.biglybt.android.client.test.CoreTestUtils.shell
 import com.biglybt.android.client.test.CoreTestUtils.startCoreService
 import com.biglybt.android.client.test.CoreTestUtils.stopCoreService
 import com.biglybt.android.client.test.CoreTestUtils.waitFor
@@ -64,15 +66,24 @@ class VpnKillSwitchToggleTest {
 		vpn.down()
 		waitFor("tun interface to disappear", 30_000) { TestVpn.tunName() == null }
 
-		// On with no VPN up (the settings screen doesn't allow it, adb does)
+		// On with no VPN up (the settings screen doesn't allow it, adb does):
+		// nothing to bind the process to, so the core restarts and its start is
+		// held (BindNetworkEnforcer.whenUnboundWhileRunning). ADB control
+		// refuses while the core isn't running.
+		val pid = shell("pidof $APP_PKG:core_service").trim()
 		adbConfigSet(VPN_KILL_SWITCH, "true")
-		waitFor("Enforce Bind IP on", 10_000) { adbConfigGet("Enforce Bind IP") == "1" }
-		assertEquals("Check Bind IP On Start", "1", adbConfigGet("Check Bind IP On Start"))
-		assertEquals("Bind IP with no VPN up", "eth9", adbConfigGet("Bind IP"))
+		waitFor("core restarted into the start hold", 60_000) {
+			val now = shell("pidof $APP_PKG:core_service").trim()
+			now.isNotEmpty() && now != pid
+				&& shell("logcat -d --pid=$now -s BindNetEnforcer").contains("Holding core start")
+		}
 
-		// A VPN comes up: Bind IP follows it
+		// A VPN comes up: Bind IP follows it, the core starts
 		val tun = vpn.up()
+		waitForCoreUp(uid)
 		waitFor("Bind IP to follow the VPN ($tun)", 15_000) { adbConfigGet("Bind IP") == tun }
+		assertEquals("Enforce Bind IP", "1", adbConfigGet("Enforce Bind IP"))
+		assertEquals("Check Bind IP On Start", "1", adbConfigGet("Check Bind IP On Start"))
 
 		// It stays on the last VPN's interface while the VPN is down
 		vpn.down()

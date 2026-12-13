@@ -32,10 +32,12 @@ import android.view.ViewConfiguration;
 import androidx.annotation.NonNull;
 
 import com.biglybt.android.client.session.SessionManager;
+import com.biglybt.android.util.KillSwitchOkHttp;
 import com.biglybt.android.util.NetworkState;
 import com.biglybt.util.Thunk;
 import com.squareup.picasso.*;
 
+import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.lang.reflect.Field;
@@ -299,8 +301,9 @@ public class BiglyBTApp
 		new Thread(() -> {
 			assert applicationContext != null;
 			picassoInstance = new Picasso.Builder(
-					applicationContext).addRequestHandler(
-							new IcoRequestHandler()).build();
+					applicationContext).downloader(
+							new OkHttp3Downloader(getPicassoHttpClient())).addRequestHandler(
+									new IcoRequestHandler()).build();
 			if (AndroidUtils.DEBUG) {
 				Log.d(TAG, "initMainApp: picassoInstance now initialized");
 			}
@@ -492,7 +495,7 @@ public class BiglyBTApp
 			assert applicationContext != null;
 			synchronized (IcoRequestHandler.class) {
 				if (downloader == null) {
-					downloader = new OkHttp3Downloader(applicationContext);
+					downloader = new OkHttp3Downloader(getPicassoHttpClient());
 				}
 			}
 
@@ -548,6 +551,24 @@ public class BiglyBTApp
 
 			return new Result(biggestICO.getImage(), loadedFrom);
 		}
+	}
+
+	private static okhttp3.OkHttpClient picassoHttpClient = null;
+
+	/**
+	 * Icons come from the internet (search engine and subscription favicons):
+	 * follow the VPN kill switch. Disk cache as Picasso's default downloader.
+	 */
+	@NonNull
+	private static synchronized okhttp3.OkHttpClient getPicassoHttpClient() {
+		if (picassoHttpClient == null) {
+			assert applicationContext != null;
+			File cacheDir = new File(applicationContext.getCacheDir(), "picasso-cache");
+			picassoHttpClient = KillSwitchOkHttp.apply(applicationContext,
+					new okhttp3.OkHttpClient.Builder().cache(
+							new okhttp3.Cache(cacheDir, 20L * 1024 * 1024))).build();
+		}
+		return picassoHttpClient;
 	}
 
 	public static Picasso getPicassoInstance() {

@@ -114,6 +114,30 @@ object BindNetworks {
 		return null
 	}
 
+	/**
+	 * Where this device's own traffic outside the core (the UI process) may go
+	 * while the user's VPN kill switch is on.
+	 *
+	 * @property bindIP the user's Bind IP if the kill switch is on, else null
+	 * @property network the kill switch's network if it is on and connected
+	 */
+	class Route(@JvmField val bindIP: String?, @JvmField val network: Network?) {
+		/** Kill switch on and its network down: send nothing */
+		val isBlocked: Boolean
+			get() = bindIP != null && network == null
+	}
+
+	/**
+	 * @return the kill switch route for traffic that would otherwise use the
+	 *         default network: no kill switch (bindIP null) means the default
+	 *         network is fine
+	 */
+	@JvmStatic
+	fun killSwitchRoute(context: Context): Route {
+		val tokens = userEnforcedBind() ?: return Route(null, null)
+		return Route(tokens.joinToString(";"), find(context, tokens))
+	}
+
 	/** A connected network matching the Bind IP entries, or null */
 	@JvmStatic
 	fun find(context: Context, tokens: Array<String>): Network? {

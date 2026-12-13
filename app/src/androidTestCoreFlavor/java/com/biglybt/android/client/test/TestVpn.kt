@@ -20,9 +20,13 @@ import java.util.Collections
 class TestVpn {
 	private var conn: ServiceConnection? = null
 
-	/** Brings the fake VPN up and returns its interface name. */
+	/**
+	 * Brings the fake VPN up and returns its interface name.
+	 *
+	 * @param excludeApp the VPN doesn't route BiglyBT (split tunneling)
+	 */
 	@Throws(Exception::class)
-	fun up(): String? {
+	fun up(excludeApp: Boolean = false): String? {
 		val testCtx = instr().context
 		shell("appops set " + testCtx.packageName + " ACTIVATE_VPN allow")
 		val c = object : ServiceConnection {
@@ -35,6 +39,9 @@ class TestVpn {
 		conn = c
 		val intent = Intent().setClassName(testCtx.packageName,
 			KillSwitchTestVpnController::class.java.name)
+		if (excludeApp) {
+			intent.action = KillSwitchTestVpnService.ACTION_TEST_BIND_EXCLUDING_APP
+		}
 		assertTrue("bind test VPN service",
 			testCtx.bindService(intent, c, Context.BIND_AUTO_CREATE))
 		waitFor("tun interface", 30_000) { tunName() != null }

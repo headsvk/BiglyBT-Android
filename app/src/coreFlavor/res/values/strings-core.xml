@@ -4,6 +4,7 @@
 	<string name="core_noti_restarting">Restarting</string>
 	<string name="core_noti_starting">Starting</string>
 	<string name="core_noti_waiting_bind">Waiting for %1$s (Enforce Bind IP)</string>
+	<string name="core_noti_waiting_bind_not_routed">%1$s is up, but the VPN doesn\'t include BiglyBT. Check the VPN app\'s split tunneling (excluded apps).</string>
 	<string name="core_noti_stopping">Stopping</string>
 	<!-- Notification when core is running -->
 	<plurals name="core_noti_running">
@@ -14,6 +15,7 @@
 	<string name="core_noti_sleeping_oncellular">Sleeping while on cellular data</string>
 	<string name="core_noti_sleeping_battery">Sleeping while not plugged in</string>
 	<string name="core_noti_stop_button">Shutdown</string>
+	<string name="core_noti_kill_switch_off_button">Turn off kill switch</string>
 	<string name="core_noti_pause_button">Pause</string>
 	<string name="core_noti_resume_button">Resume</string>
 
