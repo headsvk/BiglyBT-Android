@@ -135,3 +135,6 @@ fabric.properties
 
 # Google Services plugin
 google-services.json
+
+# Kotlin 2.x compiler session data
+.kotlin/
