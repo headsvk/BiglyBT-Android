@@ -302,6 +302,12 @@ public class BiglyBTManager
 				COConfigurationManager.setParameter(cachedParamName, ((Long) o) == 1);
 			} else if (o instanceof byte[]) {
 				COConfigurationManager.setParameter(cachedParamName, (byte[]) o);
+			} else if (o instanceof String) {
+				// A reset to default (removeParameter): getParameter gives the
+				// default, which for Bind IP is a String
+				COConfigurationManager.setParameter(cachedParamName, (String) o);
+			} else if (o == null) {
+				COConfigurationManager.removeParameter(cachedParamName);
 			}
 		};
 		COConfigurationManager.addParameterListener(bindIDs, bindParamListener);

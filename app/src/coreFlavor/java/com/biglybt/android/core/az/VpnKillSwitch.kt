@@ -123,7 +123,9 @@ class VpnKillSwitch(context: Context, private val isSleeping: () -> Boolean) {
 			return
 		}
 		val iface = vpns.values.lastOrNull() ?: return
-		if (iface != userString(Connection.SCFG_BIND_IP)) {
+		// Not sleeping, the active value counts too: don't trust the cache alone
+		if (iface != userString(Connection.SCFG_BIND_IP) || (!isSleeping()
+				&& iface != COConfigurationManager.getStringParameter(Connection.SCFG_BIND_IP))) {
 			Log.i(TAG, "Bind IP -> $iface (active VPN)")
 			setUser(Connection.SCFG_BIND_IP, iface)
 			COConfigurationManager.save()

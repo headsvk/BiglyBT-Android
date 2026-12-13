@@ -3,6 +3,7 @@ package com.biglybt.android.client.test
 import android.os.Process
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.biglybt.android.client.test.CoreTestUtils.APP_PKG
+import com.biglybt.android.client.test.CoreTestUtils.adbConfig
 import com.biglybt.android.client.test.CoreTestUtils.adbConfigGet
 import com.biglybt.android.client.test.CoreTestUtils.adbConfigSet
 import com.biglybt.android.client.test.CoreTestUtils.setAdbControl
@@ -107,5 +108,43 @@ class VpnKillSwitchToggleTest {
 		assertEquals("Enforce Bind IP restored", "0", adbConfigGet("Enforce Bind IP"))
 		assertEquals("Check Bind IP On Start restored", "0",
 			adbConfigGet("Check Bind IP On Start"))
+	}
+
+	/**
+	 * Hand-set kill switch values reset to their defaults (ADB control reset,
+	 * or RPC config-set with null), then the setting turned on with a VPN up:
+	 * Bind IP must become the VPN's interface. Found on the Shield: the user
+	 * values' cache ignored the String default of a reset Bind IP and kept
+	 * the old value, the setting compared against that stale copy and left
+	 * the active Bind IP empty (the core on 127.0.0.1).
+	 */
+	@Test
+	fun resetToDefaultThenOn_bindIpFollowsVpn() {
+		val uid = Process.myUid()
+		stopCoreService()
+		val tun = vpn.up()
+		startCoreService()
+		waitForCoreUp(uid)
+		adbConfigSet(VPN_KILL_SWITCH, "false")
+		// The old hand-set kill switch, on the same interface as the VPN
+		adbConfigSet("Bind IP", tun)
+		adbConfigSet("Enforce Bind IP", "true")
+		waitFor("user values cached", 10_000) { adbConfigGet("android.Bind IP") == tun }
+
+		// Cleared by resetting to the defaults
+		adbConfig("reset", "Enforce Bind IP", null)
+		adbConfig("reset", "Bind IP", null)
+		assertEquals("Bind IP after reset", "", adbConfigGet("Bind IP"))
+		waitFor("reset cached", 10_000) { adbConfigGet("android.Bind IP").isEmpty() }
+		assertEquals("cached Enforce after reset", "0", adbConfigGet("android.Enforce Bind IP"))
+
+		adbConfigSet(VPN_KILL_SWITCH, "true")
+		waitFor("Bind IP to follow the VPN ($tun)", 15_000) { adbConfigGet("Bind IP") == tun }
+		assertEquals("Enforce Bind IP", "1", adbConfigGet("Enforce Bind IP"))
+
+		// Off: back to the defaults, not to the stale hand-set values
+		adbConfigSet(VPN_KILL_SWITCH, "false")
+		waitFor("Bind IP restored", 10_000) { adbConfigGet("Bind IP").isEmpty() }
+		assertEquals("Enforce Bind IP restored", "0", adbConfigGet("Enforce Bind IP"))
 	}
 }
