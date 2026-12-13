@@ -75,6 +75,13 @@ class BiglyBTServiceConnection
 					}
 					break;
 
+				case BiglyBTService.MSG_OUT_WAITING_FOR_BIND_NETWORK:
+					Runnable onWaiting = cb.mapListeners.get("onWaitingForBindNetwork");
+					if (onWaiting instanceof RunnableWithObject) {
+						((RunnableWithObject) onWaiting).object = data;
+						onWaiting.run();
+					}
+					break;
 				case BiglyBTService.MSG_OUT_CORE_STARTED:
 					Runnable onCoreStarted = cb.mapListeners.get("onCoreStarted");
 					if (onCoreStarted != null) {

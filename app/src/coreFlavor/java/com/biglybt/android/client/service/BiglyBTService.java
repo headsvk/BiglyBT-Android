@@ -139,6 +139,12 @@ public class BiglyBTService
 
 	public static final int MSG_OUT_REPLY_ADD_LISTENER = 10;
 
+	/**
+	 * The core start is held for the kill switch's network (or no longer):
+	 * "bindIP" (empty when not waiting), "notRouted"
+	 */
+	public static final int MSG_OUT_WAITING_FOR_BIND_NETWORK = 50;
+
 	public static final int MSG_OUT_CORE_STARTED = 100;
 
 	public static final int MSG_OUT_CORE_STOPPED = 200;
@@ -161,7 +167,7 @@ public class BiglyBTService
 
 	private static final String INTENT_ACTION_RESUME = "com.biglybt.android.client.RESUME_TORRENTS";
 
-	private static final String INTENT_ACTION_KILL_SWITCH_OFF = "com.biglybt.android.client.KILL_SWITCH_OFF";
+	public static final String INTENT_ACTION_KILL_SWITCH_OFF = "com.biglybt.android.client.KILL_SWITCH_OFF";
 
 	private static final String WIFI_LOCK_TAG = "biglybt power lock";
 
@@ -197,6 +203,9 @@ public class BiglyBTService
 				state = restartService ? "restarting" : "stopping";
 			} else if (coreStarted) {
 				state = "started";
+			} else if (waitingForBindNetwork != null) {
+				// startCore is running, held for the kill switch's network
+				state = "waiting-for-bind-network";
 			} else {
 				state = "ready-to-start";
 			}
@@ -208,6 +217,9 @@ public class BiglyBTService
 			sendStuff(MSG_OUT_REPLY_ADD_LISTENER, map);
 
 			if (!isCoreStopping && !isServiceStopping) {
+				if (waitingForBindNetwork != null) {
+					sendWaitingForBindNetwork();
+				}
 				if (coreStarted) {
 					sendStuff(MSG_OUT_CORE_STARTED, "MSG_OUT_CORE_STARTED");
 				}
@@ -818,6 +830,17 @@ public class BiglyBTService
 		waitingForBindNetwork = bindIP;
 		bindNetworkNotRouted = notRouted;
 		updateNotification();
+		sendWaitingForBindNetwork();
+	}
+
+	/** Tells the UI: it shows a waiting screen instead of connection errors */
+	private void sendWaitingForBindNetwork() {
+		String bindIP = waitingForBindNetwork;
+		Map<String, Object> map = new HashMap<>();
+		map.put("data", "MSG_OUT_WAITING_FOR_BIND_NETWORK");
+		map.put("bindIP", bindIP == null ? "" : bindIP);
+		map.put("notRouted", bindIP != null && bindNetworkNotRouted);
+		sendStuff(MSG_OUT_WAITING_FOR_BIND_NETWORK, map);
 	}
 
 	/**

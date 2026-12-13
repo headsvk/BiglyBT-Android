@@ -4,6 +4,16 @@ import android.os.Process
 import android.os.SystemClock
 import android.util.Log
 import androidx.core.content.ContextCompat
+import com.biglybt.android.client.BiglyBTApp
+import com.biglybt.android.client.activity.TorrentViewActivity
+import com.biglybt.android.client.dialog.DialogFragmentWaitingForBindNetwork
+import com.biglybt.android.client.rpc.RPC
+import com.biglybt.android.client.session.RemoteProfile
+import com.biglybt.android.client.session.RemoteProfileFactory
+import com.biglybt.android.client.session.SessionManager
+import com.biglybt.android.util.BiglyCoreUtils
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import com.biglybt.android.util.BindNetworks
 import com.biglybt.android.util.KillSwitchOkHttp
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -272,6 +282,97 @@ class VpnKillSwitchTest {
 		}
 		assertTrue("UI request succeeded although the VPN is down", failed)
 		assertEquals("Bytes sent by the UI request", 0L, uidNetworkTxBytes(uid) - netStart)
+	}
+
+	/**
+	 * The UI while the core start is held (the VPN is down): "Waiting for VPN"
+	 * instead of RPC attempts and "Error Connecting" (with only Log Out); once
+	 * the VPN is up the core starts and the session connects on its own.
+	 */
+	@Test
+	@Throws(Exception::class)
+	fun heldCore_uiShowsWaitingForVpn_thenConnects() {
+		val uid = Process.myUid()
+		shell("appops set " + instr().context.packageName + " ACTIVATE_VPN allow")
+
+		stopCoreService()
+		val tun = vpn.up()
+		startCoreService()
+		waitForCoreUp(uid)
+		adbConfigSet(VPN_KILL_SWITCH, "false")
+		adbConfigSet("Bind IP", tun)
+		adbConfigSet("Enforce Bind IP", "true")
+		stopCoreService()
+		vpn.down()
+		waitFor("tun interface to disappear", 30_000) { TestVpn.tunName() == null }
+
+		val ctx = instr().targetContext
+		val profile = RemoteProfileFactory.create(RemoteProfile.TYPE_CORE)
+		profile.setHost("localhost")
+		profile.setPort(RPC.LOCAL_BIGLYBT_PORT)
+		profile.setNick("Kill switch test core")
+		BiglyBTApp.getAppPreferences().addRemoteProfile(profile)
+		val id = profile.getID()
+		try {
+			val intent = android.content.Intent(ctx, TorrentViewActivity::class.java)
+				.setAction(android.content.Intent.ACTION_VIEW)
+				.putExtra(SessionManager.BUNDLE_KEY, id)
+			// Not ActivityScenario: its launch waits for the main looper to go
+			// idle, which the "Connecting" screen's pulsing logo never lets happen
+			ctx.startActivity(intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+			run {
+				waitFor("UI process told the core start is held", 60_000) {
+					BiglyCoreUtils.getHeldForBindNetwork() == tun
+				}
+				waitFor("Waiting for VPN shown", 30_000) { waitingShown(id) }
+				// Longer than the old connect attempts (2 + 10 s, then 10 s retries)
+				SystemClock.sleep(30_000)
+				assertTrue("Waiting for VPN still shown while held", waitingShown(id))
+				assertTrue("Error Connecting shown while held", !connErrorShown(id))
+				assertTrue("loading logo still animating behind Waiting for VPN",
+					onSessionActivity(id) {
+						it.findViewById<android.view.View>(com.biglybt.android.client.R.id.wait_logo)
+							?.animation == null
+					})
+
+				// The VPN connects: the core starts, the session connects
+				vpn.up()
+				waitForCoreUp(uid)
+				waitFor("Waiting for VPN closed", 60_000) { !waitingShown(id) }
+				val connected = CountDownLatch(1)
+				SessionManager.getSession(id, null).addSessionListener { connected.countDown() }
+				assertTrue("session connected after the VPN came up",
+					connected.await(60, TimeUnit.SECONDS))
+				assertTrue("Error Connecting shown", !connErrorShown(id))
+			}
+		} finally {
+			instr().runOnMainSync {
+				if (SessionManager.hasSession(id)) {
+					SessionManager.getSession(id, null).currentActivity?.finish()
+				}
+			}
+			SessionManager.removeSession(id, true)
+			BiglyBTApp.getAppPreferences().removeRemoteProfile(id)
+		}
+	}
+
+	private fun waitingShown(id: String) =
+		onSessionActivity(id) { DialogFragmentWaitingForBindNetwork.isShowing(it) }
+
+	private fun connErrorShown(id: String) = onSessionActivity(id) {
+		it.supportFragmentManager.findFragmentByTag("DialogFragmentConnError") != null
+	}
+
+	/** [f] on the main thread with the session's activity */
+	private fun onSessionActivity(id: String,
+		f: (androidx.fragment.app.FragmentActivity) -> Boolean): Boolean {
+		val result = java.util.concurrent.atomic.AtomicBoolean()
+		instr().runOnMainSync {
+			val activity = if (SessionManager.hasSession(id))
+				SessionManager.getSession(id, null).currentActivity else null
+			result.set(activity != null && f(activity))
+		}
+		return result.get()
 	}
 
 	private fun corePid(): String = shell("pidof $APP_PKG:core_service").trim()

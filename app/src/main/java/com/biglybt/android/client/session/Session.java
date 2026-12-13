@@ -30,6 +30,7 @@ import androidx.fragment.app.FragmentActivity;
 import com.biglybt.android.client.*;
 import com.biglybt.android.client.rpc.TlsTrust;
 import com.biglybt.android.client.rpc.*;
+import com.biglybt.android.client.dialog.DialogFragmentWaitingForBindNetwork;
 import com.biglybt.android.util.BiglyCoreUtils;
 import com.biglybt.android.util.MapUtils;
 import com.biglybt.android.util.NetworkState;
@@ -437,6 +438,18 @@ public class Session
 				// We should be on non-main thread
 				// TODO check
 				BiglyCoreUtils.waitForCore();
+				if (BiglyCoreUtils.getHeldForBindNetwork() != null) {
+					// The VPN kill switch holds the core start until its network is
+					// up: show that, and connect once the core starts, instead of
+					// connection attempts, their timeout and "Error Connecting"
+					DialogFragmentWaitingForBindNetwork.update(currentActivityRef.get());
+					BiglyCoreUtils.waitWhileHeldForBindNetwork();
+					if (isDestroyed()) {
+						// "Shut down" on the waiting screen
+						return false;
+					}
+					BiglyCoreUtils.waitForCore();
+				}
 			}
 
 			boolean alive = host.endsWith(".i2p") || AndroidUtils.isURLAlive(rpcUrl);

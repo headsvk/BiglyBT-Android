@@ -819,6 +819,13 @@ public class TransmissionRPC
 				if (cause instanceof ConnectException) {
 					if (remoteProfile.getRemoteType() == RemoteProfile.TYPE_CORE
 							&& !BiglyCoreUtils.isCoreStarted()) {
+						// Held for the kill switch's VPN: waitForCore returns at once, so
+						// wait out the hold instead of retrying in a tight loop
+						BiglyCoreUtils.waitWhileHeldForBindNetwork();
+						if (session.isDestroyed()) {
+							// "Shut down" on the waiting screen: don't revive the core
+							return;
+						}
 						BiglyCoreUtils.waitForCore();
 						sendRequest(requestID, data, l);
 						return;

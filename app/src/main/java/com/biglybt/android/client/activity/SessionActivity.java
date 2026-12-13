@@ -17,6 +17,8 @@
 package com.biglybt.android.client.activity;
 
 import com.biglybt.android.client.AndroidUtils;
+import com.biglybt.android.client.dialog.DialogFragmentWaitingForBindNetwork;
+import com.biglybt.android.client.session.RemoteProfile;
 import com.biglybt.android.client.session.Session;
 import com.biglybt.android.client.session.SessionManager;
 
@@ -83,6 +85,12 @@ public abstract class SessionActivity
 			// active, turns off phone (no onWindowFocusChanged is sent),
 			// turns phone on again (no onWindowFocusChanged is sent)
 			session.setCurrentActivity(this);
+		}
+		if (session != null
+				&& session.getRemoteProfile().getRemoteType() == RemoteProfile.TYPE_CORE) {
+			// The local core's start may have been held for the kill switch's VPN
+			// (or released) while we were in the background
+			DialogFragmentWaitingForBindNetwork.update(this);
 		}
 	}
 

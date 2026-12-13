@@ -161,6 +161,16 @@ public class BiglyBTServiceInitImpl
 		}
 	}
 
+	@Override
+	public void turnOffKillSwitch() {
+		try {
+			BiglyCoreFlavorUtils.getServicePendingIntent(BiglyBTApp.getContext(),
+					BiglyBTService.INTENT_ACTION_KILL_SWITCH_OFF).send();
+		} catch (PendingIntent.CanceledException e) {
+			Log.e(TAG, "turnOffKillSwitch", e);
+		}
+	}
+
 	@SuppressLint("LogConditional")
 	@Thunk
 	void logd(String s) {

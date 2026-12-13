@@ -60,11 +60,14 @@ import androidx.viewpager.widget.ViewPager;
 import com.biglybt.android.MenuDialogHelper;
 import com.biglybt.android.client.activity.ThemedActivity;
 import com.biglybt.android.client.dialog.DialogFragmentConnError;
+import com.biglybt.android.client.dialog.DialogFragmentWaitingForBindNetwork;
 import com.biglybt.android.client.dialog.DialogFragmentNoBrowser;
 import com.biglybt.android.client.rpc.RPC;
 import com.biglybt.android.client.rpc.RPCException;
 import com.biglybt.android.client.rpc.TlsTrust;
 import com.biglybt.android.client.session.SessionManager;
+import com.biglybt.android.util.BiglyCoreUtils;
+import com.biglybt.android.client.session.RemoteProfile;
 import com.biglybt.android.client.spanbubbles.SpanBubbles;
 import com.biglybt.android.util.PathInfo;
 import com.biglybt.util.RunnableUIThread;
@@ -1079,8 +1082,31 @@ public class AndroidUtilsUI
 	}
 
 	@AnyThread
+	/**
+	 * The local core can't be reached because the VPN kill switch holds its
+	 * start: show "Waiting for VPN" instead of a connection error (and its Log
+	 * Out).
+	 *
+	 * @return true if shown
+	 */
+	private static boolean showWaitingForBindNetwork(FragmentActivity activity,
+			@NonNull String profileID) {
+		if (BiglyCoreUtils.getHeldForBindNetwork() == null) {
+			return false;
+		}
+		RemoteProfile profile = BiglyBTApp.getAppPreferences().getRemote(profileID);
+		if (profile == null || profile.getRemoteType() != RemoteProfile.TYPE_CORE) {
+			return false;
+		}
+		DialogFragmentWaitingForBindNetwork.update(activity);
+		return true;
+	}
+
 	public static void showConnectionError(FragmentActivity activity,
 			@NonNull String profileID, @NonNull Throwable t, boolean allowContinue) {
+		if (showWaitingForBindNetwork(activity, profileID)) {
+			return;
+		}
 		if (AndroidUtils.DEBUG) {
 			Log.d(TAG,
 					"showConnectionError " + AndroidUtils.getCompressedStackTrace(t, 9));
@@ -1145,6 +1171,9 @@ public class AndroidUtilsUI
 	@AnyThread
 	public static void showConnectionError(FragmentActivity activity,
 			@NonNull String profileID, int errMsgID, boolean allowContinue) {
+		if (showWaitingForBindNetwork(activity, profileID)) {
+			return;
+		}
 		if (activity == null || activity.isFinishing()) {
 			if (AndroidUtils.DEBUG) {
 				Log.w(TAG, "showConnectionError: no activity, can't show " + errMsgID

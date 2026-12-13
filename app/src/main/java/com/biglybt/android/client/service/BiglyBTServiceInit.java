@@ -32,4 +32,10 @@ public interface BiglyBTServiceInit
 	void stopService();
 
 	void restartService();
+
+	/**
+	 * Turns the VPN kill switch off while the core start is held for its
+	 * network (the "waiting for VPN" screen)
+	 */
+	void turnOffKillSwitch();
 }

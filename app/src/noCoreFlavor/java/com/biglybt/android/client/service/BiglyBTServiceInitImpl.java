@@ -46,6 +46,10 @@ public class BiglyBTServiceInitImpl implements BiglyBTServiceInit
 	}
 
 	@Override
+	public void turnOffKillSwitch() {
+	}
+
+	@Override
 	public void restartService() {
 
 	}

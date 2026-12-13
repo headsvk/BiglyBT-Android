@@ -16,4 +16,10 @@
 	<string name="saf_warning_useOS">Use OS Folder Chooser</string>
 	<string name="no_saf_support">Access to external storage (SD Card) via Android\'s Storage Access Framework (SAF) is not available on this device &amp; OS version.</string>
 	<string name="torrent_url_bind_network_down">%1$s\n\nThe VPN kill switch is on and %3$s is not connected, so BiglyBT did not download %2$s another way. Connect the VPN and add the torrent again.</string>
+	<string name="waiting_for_vpn_title">Waiting for VPN</string>
+	<string name="waiting_for_vpn_text">The VPN kill switch is on and %1$s is not connected, so BiglyBT is waiting to start. Torrents start once the VPN connects.</string>
+	<string name="waiting_for_vpn_not_routed">%1$s is up, but the VPN doesn\'t include BiglyBT, so BiglyBT is waiting to start. Check the VPN app\'s split tunneling (excluded apps).</string>
+	<string name="waiting_for_vpn_settings">VPN settings</string>
+	<string name="waiting_for_vpn_turn_off">Turn off kill switch</string>
+	<string name="waiting_for_vpn_shut_down">Shut down</string>
 </resources>

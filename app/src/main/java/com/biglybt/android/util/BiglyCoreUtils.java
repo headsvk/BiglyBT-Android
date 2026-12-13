@@ -19,9 +19,12 @@ package com.biglybt.android.util;
 import android.util.Log;
 import android.widget.Toast;
 
+import androidx.annotation.Nullable;
+import androidx.annotation.WorkerThread;
 import androidx.fragment.app.FragmentActivity;
 
 import com.biglybt.android.client.*;
+import com.biglybt.android.client.dialog.DialogFragmentWaitingForBindNetwork;
 import com.biglybt.android.client.service.BiglyBTServiceInit;
 import com.biglybt.android.client.service.BiglyBTServiceInitImpl;
 import com.biglybt.android.client.session.Session;
@@ -51,6 +54,78 @@ public class BiglyCoreUtils
 
 	@Thunk
 	static Map<String, Runnable> currentMapListeners;
+
+	/**
+	 * Bind IP the core start is held for (VPN kill switch, its network down),
+	 * as the service reports it; null when not held
+	 */
+	@Nullable
+	private static volatile String heldForBindIP = null;
+
+	private static volatile boolean heldNotRouted = false;
+
+	/**
+	 * @return the Bind IP (e.g. tun0) the core start is held for, or null.
+	 *         While held, the core can't be connected to: show the waiting
+	 *         screen, not connection errors.
+	 */
+	@Nullable
+	public static String getHeldForBindNetwork() {
+		return heldForBindIP;
+	}
+
+	/** While held: the interface is up, but the VPN doesn't route BiglyBT */
+	public static boolean isHeldNotRouted() {
+		return heldNotRouted;
+	}
+
+	@Thunk
+	static void setHeldForBindNetwork(@Nullable String bindIP,
+			boolean notRouted) {
+		if (AndroidUtils.DEBUG) {
+			Log.d(TAG, "held for bind network: " + bindIP + ", notRouted=" + notRouted);
+		}
+		boolean changed = !java.util.Objects.equals(bindIP, heldForBindIP)
+				|| notRouted != heldNotRouted;
+		heldForBindIP = bindIP;
+		heldNotRouted = notRouted;
+		if (changed) {
+			DialogFragmentWaitingForBindNetwork.update();
+		}
+	}
+
+	/**
+	 * Blocks while the core start is held for the kill switch's network
+	 * (also across a core restart). Instead of connection attempts and their
+	 * timeouts.
+	 */
+	@WorkerThread
+	public static void waitWhileHeldForBindNetwork() {
+		while (heldForBindIP != null) {
+			try {
+				Thread.sleep(500);
+			} catch (InterruptedException e) {
+				Thread.currentThread().interrupt();
+				return;
+			}
+		}
+	}
+
+	/** Waiting screen: "Turn off kill switch" */
+	public static void turnOffKillSwitch() {
+		BiglyBTServiceInit init = biglyBTServiceInit;
+		if (init != null) {
+			init.turnOffKillSwitch();
+		}
+	}
+
+	/** Waiting screen: "Shut down" (the core never started) */
+	public static void stopHeldCoreService() {
+		BiglyBTServiceInit init = biglyBTServiceInit;
+		if (init != null) {
+			init.stopService();
+		}
+	}
 
 	public static void detachCore() {
 		if (biglyBTServiceInit == null) {
@@ -184,6 +259,20 @@ public class BiglyCoreUtils
 				} else if ("ready-to-start".equals(state)) {
 					CustomToast.showText(R.string.toast_core_starting, Toast.LENGTH_LONG);
 				}
+				// "waiting-for-bind-network": onWaitingForBindNetwork follows
+			}
+		});
+
+		mapListeners.put("onWaitingForBindNetwork", new RunnableWithObject() {
+			@Override
+			public void run() {
+				if (!(object instanceof Map)) {
+					return;
+				}
+				Map<?, ?> map = (Map<?, ?>) object;
+				String bindIP = MapUtils.getMapString(map, "bindIP", "");
+				setHeldForBindNetwork(bindIP.isEmpty() ? null : bindIP,
+						MapUtils.getMapBoolean(map, "notRouted", false));
 			}
 		});
 
@@ -194,6 +283,7 @@ public class BiglyCoreUtils
 			if (biglyBTServiceInit != null) {
 				biglyBTCoreStarted = true;
 			}
+			setHeldForBindNetwork(null, false);
 		});
 		mapListeners.put("onCoreStopping", () -> {
 			// Core Stopped/Stopping
@@ -202,6 +292,7 @@ public class BiglyCoreUtils
 				Log.d(TAG, "Core Stopped, coreSession=" + coreSession);
 			}
 			biglyBTCoreStarted = false;
+			setHeldForBindNetwork(null, false);
 			if (coreSession == null) {
 				return;
 			}
@@ -220,9 +311,17 @@ public class BiglyCoreUtils
 			CustomToast.showText(R.string.toast_core_restarting, Toast.LENGTH_LONG);
 			biglyBTCoreStarted = false;
 		});
-		mapListeners.put("onServiceDestroyed", () -> {
-			biglyBTCoreStarted = false;
-			biglyBTServiceInit = null;
+		mapListeners.put("onServiceDestroyed", new RunnableWithObject() {
+			@Override
+			public void run() {
+				biglyBTCoreStarted = false;
+				biglyBTServiceInit = null;
+				// Restarting (e.g. into the kill switch's hold): the new service
+				// reports its state; otherwise nothing is held anymore
+				if (!Boolean.TRUE.equals(object)) {
+					setHeldForBindNetwork(null, false);
+				}
+			}
 		});
 		return new BiglyBTServiceInitImpl(BiglyBTApp.getContext(), mapListeners);
 	}
@@ -255,7 +354,8 @@ public class BiglyCoreUtils
 
 		int maxCycles = maxMS / 100;
 		int i = 0;
-		while (!biglyBTCoreStarted && i++ < maxCycles) {
+		// Held for the kill switch's network: the caller shows the waiting screen
+		while (!biglyBTCoreStarted && heldForBindIP == null && i++ < maxCycles) {
 			try {
 				Thread.sleep(100);
 			} catch (InterruptedException ignore) {
